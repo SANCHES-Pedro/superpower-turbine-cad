@@ -35,7 +35,7 @@ if __name__=='__main__' and sys.argv[1] in ('mesh','scan','strip'): shoot(*sys.a
 from PIL import Image,ImageDraw,ImageFont
 INK=(14,16,19);WHITE=(247,249,251);SOFT=(196,203,211);ORANGE=(255,158,88);LP,HP,PT=(108,186,240),(246,176,66),(104,208,172)
 TEXT=[(-1,3.7,'Real 3D model, no video generator','Every frame above is rendered from the model below'),
- (3.9,7.4,"Boom's Superpower turbine, rebuilt in CAD",'7,393 solids, all code, from public pictures and data'),
+ (3.9,7.4,"Boom's Superpower turbine, rebuilt in CAD",'7,603 solids, all code, from public pictures and data'),
  (7.6,11.9,'Same camera, same frame','Watch the panels lift off in both pictures'),
  (12.1,13.95,'Low-pressure compressor','4 stages'),(14.05,15.6,'High-pressure compressor','6 stages'),
  (15.7,17.8,'Burner','The flames are added in the film, the parts are real geometry'),
@@ -76,7 +76,7 @@ class Layout:
             a,b=where(x);d.text((36,SH-34),a,font=s.big,fill=(*WHITE,int(255*v)),anchor='lm');d.text((48+d.textlength(a,font=s.big),SH-31),b,font=s.sub,fill=(*ORANGE,int(255*v)),anchor='lm');d.text((W-36,SH-32),f'{max(0,(x+0.19)):.2f} m from the front',font=s.sub,fill=(*SOFT,int(255*v)),anchor='rm')
         if t>SCAN+0.35:
             v=lambda a:int(255*float(sm((t-SCAN-a)/0.45)));m=W/2
-            d.text((m,160),'7,393 solids. 1,014 rotor blades.',font=s.big,fill=(*WHITE,v(.35)),anchor='mm');d.text((m,216),'Every part is code.',font=s.big,fill=(*WHITE,v(.5)),anchor='mm')
+            d.text((m,160),'7,603 solids. 1,014 rotor blades.',font=s.big,fill=(*WHITE,v(.35)),anchor='mm');d.text((m,216),'Every part is code.',font=s.big,fill=(*WHITE,v(.5)),anchor='mm')
             d.text((m,322),'The outside is measured from public pictures.',font=s.mid,fill=(*SOFT,v(.7)),anchor='mm');d.text((m,372),'The inside is my estimate.',font=s.mid,fill=(*SOFT,v(.85)),anchor='mm')
             d.text((m,970),'Boom engineers,',font=s.huge,fill=(*ORANGE,v(1.2)),anchor='mm');d.text((m,1046),'what did I get wrong?',font=s.huge,fill=(*ORANGE,v(1.35)),anchor='mm')
             d.text((m,1284),'Independent study, not affiliated with Boom Supersonic',font=s.small,fill=(*SOFT,v(.7)),anchor='mm')

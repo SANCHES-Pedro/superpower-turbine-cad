@@ -47,7 +47,7 @@ add('pt_arms',['turbine'],{'arms':('turbine.arms(2)','nickel')},[108,-36,3160,46
 for i,(a,b) in enumerate(((30,560),(560,1110),(1110,1660),(1660,2210),(2210,2790))): add(f'lp_shaft{i+1}',['core'],{'shaft':(f'core.lpShaft({a},{b})','steel')},[36,-28,a-6,92,28,b+6],7,12,'LP')
 for i,(a,b) in enumerate(((3480,4210),(4210,4940),(4940,5740))): add(f'pt_shaft{i+1}',['core'],{'shaft':(f'core.ptShaft({a},{b})','steel')},[56,-42,a-6,178,42,b+6],8,16,'PT')
 add('pt_coupling_bolts',['core'],{'bolt':('core.ptCouplingBolts()','dark')},[122,-24,5670,172,24,5760],7,16,'PT')
-bg=[('lp_front',84,84,122,15,22,7.5,1,'LP'),('lp_thrust',880,94,142,19,17,14.5,0,'LP'),('hp_thrust',1172,97.5,146,19,17,14.5,0,'HP'),('inter',2398,66,99.5,13,24,6.6,1,'LP'),('lp_rear',2730,80,120,15,22,8,1,'LP'),('pt_roller',3543,122,168,20,22,9.5,1,'PT'),('pt_thrust',3700,107,160,26,16,17,0,'PT')]
+bg=[('lp_front',84,84,122,15,22,7.5,1,'LP'),('lp_thrust',880,94,142,19,17,14.5,0,'LP'),('hp_thrust',1172,97.5,146,19,17,14.5,0,'HP'),('inter',2398,66,99.5,13,24,6.6,1,'LP'),('pt_roller',3543,122,168,20,22,9.5,1,'PT'),('pt_thrust',3700,107,160,26,16,17,0,'PT')]
 for nme,z,r0,r1,w,n,rb,rol,s in bg:
     fr=f'core.rollerBearing({z},{r0},{r1},{w},{n},{rb})' if rol else f'core.bearing({z},{r0},{r1},{w},{n},{rb})'
     fb=f'core.roller({z},{r0},{r1},{w},{rb})' if rol else f'core.ball({z},{r0},{r1},{rb})'
@@ -55,7 +55,15 @@ for nme,z,r0,r1,w,n,rb,rol,s in bg:
     add('brg_'+nme,['core'],{'rings':(fr,'steel'),'ball':(fb,'mirror')},[r0-5,-hw,z-w-5,r1+5,hw,z+w+5],7,n)
 add('frame_front',['core'],{'housing':('core.housingA()','alu')},[80,-74,48,356,74,118],8,16)
 add('frame_mid',['core'],{'housing':('core.housingB()','alu')},[90,-86,840,408,86,1210],8,16)
-add('frame_rear',['core'],{'housing':('core.housingC()','nickel')},[-4,-74,2692,348,74,2832],8,16)
+# rear low-pressure bearing on a spring cage with an oil film: engine/rotor finds the stiffness and the damping
+add('brg_lp_rear',['core'],{'inner':('core.rollerInner(2730,80,120,15,22,8)','steel'),'carrier':('core.rollerCarrier(2730,80,120,15,22,8)','brass'),'ball':('core.roller(2730,80,120,15,8)','mirror')},[75,-30,2710,125,30,2750],7,22,'LP')
+add('brg_lp_rear_outer',['core'],{'ring':('core.rollerOuter(2730,80,120,15,24,8)','steel'),'nut':('core.bearingNut()','dark')},[103,-20,2702,125,20,2750],7,24,cut='door')
+add('support_cage',['core'],{'cage':('core.springCage()','steel'),'rings':('core.pistonRings()','dark')},[106,-26,2698,166,26,2882],8,24,cut='door')
+add('support_housing',['core'],{'housing':('core.damperHousing()','nickel')},[116,-132,2690,336,132,2872],9,8,cut='door')
+add('support_seal',['core'],{'carrier':('core.sealCarrier()','nickel'),'carbon':('core.sealCarbon()','dark'),'bolts':('core.sealBolts()','dark')},[74,-32,2682,146,32,2708],8,16,cut='door')
+add('support_cap',['core'],{'cap':('core.sumpCap()','alu')},[-4,-26,2870,166,26,2914],8,24,cut='door')
+add('support_bolts',['core'],{'bolt':('core.supportBolts()','dark')},[136,-13,2838,162,13,2898],7,24,cut='door')
+add('support_oil',['core'],{'pipe':('core.damperOil()','steel'),'nuts':('core.damperOilNuts()','dark')},[134,-14,2714,324,14,2798],8,2,cut='door',only=[45.0,292.5])
 add('frame_pt',['core'],{'housing':('core.housingD()','nickel')},[102,-100,3496,472,100,3810],8,16)
 
 # ------------------------------------------------------------------ cases

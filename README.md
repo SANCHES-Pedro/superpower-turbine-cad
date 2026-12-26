@@ -2,7 +2,9 @@
 
 ![The film on top, the bare 3D model below: same camera, same frame. Then a cut through the whole engine](proof/preview.webp)
 
-A 3D model of the engine inside Boom Supersonic's Superpower power unit, built with implicit (signed-distance) CAD in GSL, and a short film of it starting up. 7,393 solids, made from 177 different parts. Every part is a function in `engine/`.
+**Turn the engine yourself:** [download the 3D viewer](https://github.com/SANCHES-Pedro/superpower-turbine-cad/releases/download/v1.1/superpower-engine-3d.html) (one file, 4.6 MB) and open it in a browser on a computer. Open the casing, cut the engine anywhere.
+
+A 3D model of the engine inside Boom Supersonic's Superpower power unit, built with implicit (signed-distance) CAD in GSL, and a short film of it starting up. 7,603 solids, made from 183 different parts. Every part is a function in `engine/`.
 
 Independent study. Not made, checked or endorsed by Boom Supersonic. No Boom files or logos are used.
 
@@ -18,18 +20,19 @@ No image or video generator was used. Claude wrote the code under my direction, 
 
 | File | On GitHub | What it is |
 |---|---|---|
-| `superpower-engine-3d.html` | in the repository | the 3D model in the browser: turn it, open the casing, cut it anywhere. One file, works offline. Download it and double-click, GitHub itself shows only its code |
+| `superpower-engine-3d.html` | [release](https://github.com/SANCHES-Pedro/superpower-turbine-cad/releases/download/v1.1/superpower-engine-3d.html), also in the repository | the 3D viewer: turn the engine, open the casing, cut it anywhere. Double-click the downloaded file: it opens in your browser and works without internet |
 | `proof/superpower-proof.mp4` | [release](https://github.com/SANCHES-Pedro/superpower-turbine-cad/releases/download/v1.0/superpower-proof.mp4) | the film on top, the bare 3D model below, same camera and same frame, then a cut through the whole engine. 40 s, with sound |
 | `proof/superpower-cut.mp4` | [release](https://github.com/SANCHES-Pedro/superpower-turbine-cad/releases/download/v1.0/superpower-cut.mp4) | only the cut, 14 s |
+| `proof/superpower-bearing-support.mp4` | [release](https://github.com/SANCHES-Pedro/superpower-turbine-cad/releases/download/v1.1/superpower-bearing-support.mp4) | the new rear bearing support while the shaft runs up through the first Campbell crossing. 5 s, no sound |
 | `superpower-engine-film.mp4` | [release](https://github.com/SANCHES-Pedro/superpower-turbine-cad/releases/download/v1.0/superpower-engine-film.mp4) | the film, 26 s, 1080p, with sound (48 MB) |
 | `superpower-engine-film-small.mp4` | [release](https://github.com/SANCHES-Pedro/superpower-turbine-cad/releases/download/v1.0/superpower-engine-film-small.mp4) | the same film, more compressed, for phones and chat apps (25 MB) |
-| `superpower-engine-cutaway.usdz` | [release](https://github.com/SANCHES-Pedro/superpower-turbine-cad/releases/download/v1.0/superpower-engine-cutaway.usdz) | double-click on a Mac: the opened engine in 3D, all three spools turning |
-| `superpower-engine.glb` | [release](https://github.com/SANCHES-Pedro/superpower-turbine-cad/releases/download/v1.0/superpower-engine.glb) | the whole assembled engine for Blender and other 3D programs: one node per solid, three turning spools. Hide the group `window_panels` to look inside |
+| `superpower-engine-cutaway.usdz` | [release](https://github.com/SANCHES-Pedro/superpower-turbine-cad/releases/download/v1.1/superpower-engine-cutaway.usdz) | double-click on a Mac: the opened engine in 3D, all three spools turning |
+| `superpower-engine.glb` | [release](https://github.com/SANCHES-Pedro/superpower-turbine-cad/releases/download/v1.1/superpower-engine.glb) | the whole assembled engine for Blender and other 3D programs: one node per solid, three turning spools. Hide the group `window_panels` to look inside |
 | `proof/superpower-section.png`, `proof/superpower-code.png` | in the repository | the model cut along the shafts with labels, and one blade as code and as a solid |
 | `renders/` | in the repository | six still pictures: closed, opened, the three spools alone, the core, the burner, full power |
 | `engine/live_*.gsl` | in the repository | the four rotors as live CAD in the browser: they spin, with a speed slider |
 
-Not on GitHub: the meshes in `engine/parts` (265 MB). The code makes them in about three minutes, see below.
+Not on GitHub: the meshes in `engine/parts` (285 MB). The code makes them in about three minutes, see below.
 
 ## Published or estimated
 
@@ -51,12 +54,38 @@ Boom publishes about 39 % efficiency, full output up to 110 °F, natural gas wit
 
 The film shows the engine in slow motion, so you can see the blades: the output shaft turns at 3 rpm while we look inside and at 55 rpm at the end, instead of 3,600. The ratios between the three shafts stay as in the table. The flames, the glow and the sound are staged.
 
+## Rear bearing support
+
+![The rear bearing on its spring cage and oil film while the shaft runs up through the first Campbell crossing](proof/superpower-bearing-support.webp)
+
+The first version carried the rear low-pressure bearing on a plain cone, with no spring and no damper. Now the bearing sits in a spring cage (24 bars, 13 kN/mm), and the ring of that cage floats in an oil film 0.15 mm thick, a squeeze-film damper. A ribbed housing takes the load to the 8 struts.
+
+The stiffness and the film come from a rotor calculation in `engine/rotor`: both rotors as beams, with the masses taken from the CAD and the gyroscopic effect included.
+
+| First crossing in the Campbell diagram | Rigid seat on the plain cone | Spring cage and oil film |
+|---|---|---|
+| Speed | 2,500 rpm | 2,100 rpm |
+| Damping | 2 % (my assumption for every mode) | 29 % |
+| Vibration at mid-shaft (orbit radius), unbalance grade G2.5 | 111 µm | 9 µm |
+| Largest vibration between 4,500 and 6,400 rpm | 48 µm | 19 µm |
+
+The beam code gives the [published critical speeds of the Nelson-McVaugh test rotor](https://help.altair.com/hwsolvers/os/topics/solvers/os/complex_eigenvalue_analysis_rotor_bearing_verification_r.htm) within 0.3 %. With each stiffness I had to guess halved and doubled, the new peak stays between 9 and 10 µm. With half or double the oil damping it stays between 8 and 16 µm. Not calculated: stress in 3D, heat, a lost blade. The other bearings still sit on plain cones. The film, its two clips and the pictures in `renders/` are from before this change: the engine with the plain cone, 7,393 solids.
+
+To see the new support in the 3D viewer, press "Along" and zoom in on the rear end of the blue shaft.
+
+```
+python3 engine/rotor/beam.py          # checks against published and textbook values
+python3 engine/rotor/tune.py --map    # the numbers above, and other stiffness and oil values
+python3 engine/rotor/sensitivity.py   # my guesses halved and doubled
+python3 engine/rotor/cage3d.py        # stiffness of the spring cage, one bar in 3D
+```
+
 ## Checked
 
 | Check | Result |
 |---|---|
-| Rebuilt from a fresh copy of this repository | all 181 meshes came out byte for byte the same as the ones used here, in 2 min 35 s on an Apple M3 |
-| Every CAD solid is closed | 181 meshes, 0 open edges. About 100 edges out of millions are shared by more than two triangles, mostly in the turbine blade and the burner liners |
+| Rebuilt from a fresh copy of this repository | all 187 meshes came out byte for byte the same as the ones used here |
+| Every CAD solid is closed | 187 meshes, 0 open edges. About 100 edges out of millions are shared by more than two triangles, mostly in the turbine blade and the burner liners |
 | Outline against Boom's side picture | 95.4 % shared area (the box at the front of the picture is left out on purpose); typical edge error 11 mm on top, 7 mm below, at the estimated scale |
 | `superpower-engine.glb` | opens in Blender and in the trimesh library with the right size and all parts; every part keeps its volume within 2 %, and no corner of the mesh lies more than 1.4 mm away from the CAD |
 | `superpower-engine-cutaway.usdz` | passes Apple's `usdchecker --arkit`; Apple's RealityKit loads it in about 1 s and SceneKit draws it with all three shafts turning. Not opened in the Quick Look window itself. Small parts are simplified in this file |
@@ -79,7 +108,7 @@ Known differences from the pictures: the upper copper pipe sits about 35 mm lowe
 `engine/spec` holds the main dimensions. Each module (`lpc`, `hpc`, `combustor`, `turbine`, `core`, `casing`, `hotcase`, `fuel`, `piping`, `gear`, `mounts`, `service`) is a set of GSL functions; `kit` and `airfoil` hold the shared ones.
 `engine/parts.py` lists every unique part, how many copies there are and what turns it. `engine/film` holds the Blender scene, the clock that times everything, the captions and the soundtrack.
 
-You need Python 3 with `numpy`, `scipy` and `pillow`, Blender 4.4, ffmpeg, and the `gsl` command. The captions use two fonts that come with macOS:
+You need Python 3 with `numpy`, `scipy` and `pillow`, Blender 4.4, ffmpeg, and the `gsl` command. The captions use fonts that come with macOS:
 
 ```bash
 pip install omega-core==0.2.0
@@ -175,6 +204,32 @@ python3 engine/film/proof_sound.py sound.wav proof.wav
 
 ```bash
 python3 engine/film/proof.py compose frames mesh scan strip.png proof/superpower-proof.mp4 --sound proof.wav
+```
+
+The clip of the rear bearing: calculation, motion plan, main view, close-up of the oil film, charts and labels, film:
+
+```bash
+python3 engine/rotor/tune.py engine/rotor/result.json
+```
+
+```bash
+python3 engine/film/bearing_plan.py engine/rotor/result.json plan.json
+```
+
+```bash
+blender -b --factory-startup -P engine/film/bearing.py -- plan.json pictures 0:150 8
+```
+
+```bash
+blender -b --factory-startup -P engine/film/bearing.py -- plan.json pictures 0:150 8 1 film
+```
+
+```bash
+python3 engine/film/bearing_page.py engine/rotor/result.json plan.json pictures pages
+```
+
+```bash
+ffmpeg -framerate 30 -i pages/p_%04d.png -c:v libx264 -crf 15 -pix_fmt yuv420p proof/superpower-bearing-support.mp4
 ```
 
 ## Sources

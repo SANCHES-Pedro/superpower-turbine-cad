@@ -17,7 +17,7 @@ label.sl{display:flex;align-items:center;gap:10px;color:var(--soft)}input[type=r
 @media(max-width:760px){#key{display:none}#bar{gap:8px 14px;padding:10px 12px;font-size:14px}#at{min-width:0;width:100%;text-align:center}header p{font-size:13px}input[type=range]{width:118px}}
 </style></head><body>
 <canvas id="c" tabindex="0" aria-label="3D model of the engine. Drag to turn it, scroll or pinch to zoom, arrow keys turn it too."></canvas>
-<header><h1>Superpower engine, independent CAD study</h1><p>7,393 solids, every part written as code. Drag to turn, scroll or pinch to zoom.</p><p class="more">Outside measured from public pictures, inside estimated. Not affiliated with Boom Supersonic.</p></header>
+<header><h1>Superpower engine, independent CAD study</h1><p><span id="n">7,603</span> solids, every part written as code. Drag to turn, scroll or pinch to zoom.</p><p class="more">Outside measured from public pictures, inside estimated. Not affiliated with Boom Supersonic.</p></header>
 <div id="key"><span><i style="background:#6cbaf0"></i>Low-pressure shaft</span><span><i style="background:#f6b042"></i>High-pressure shaft</span><span><i style="background:#68d0ac"></i>Power turbine shaft</span></div>
 <div id="bar">
 <label class="sl">Open the casing<input id="open" type="range" min="0" max="1" step="0.002" value="0"></label>
@@ -29,7 +29,7 @@ label.sl{display:flex;align-items:center;gap:10px;color:var(--soft)}input[type=r
 <script>
 (async()=>{
 const $=i=>document.getElementById(i),msg=$('msg'),cv=$('c');let R;
-try{await new Promise(r=>setTimeout(r,30));const s=atob($('data').textContent.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);$('data').remove();R=await new Renderer(cv).load(u)}catch(e){msg.textContent='The 3D view could not start: '+e.message+' A current version of Chrome, Edge, Firefox or Safari should work.';return}
+try{await new Promise(r=>setTimeout(r,30));const s=atob($('data').textContent.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);$('data').remove();R=await new Renderer(cv).load(u);$('n').textContent=R.solids.toLocaleString('en-US')}catch(e){msg.textContent='The 3D view could not start: '+e.message+' A current version of Chrome, Edge, Firefox or Safari should work.';return}
 const HOME={yaw:-.50,pitch:.17,dist:8.6,t:[2.78,-.06,0]},V=structuredClone(HOME),S={open:0,cut:'',pos:.3,mesh:true,spin:!matchMedia('(prefers-reduced-motion: reduce)').matches,a:20};
 const NAME=[[-9,.13,'Inlet'],[.13,.83,'Low-pressure compressor'],[.83,1.24,'Duct between the compressors'],[1.24,1.81,'High-pressure compressor'],[1.81,2.235,'Burner'],[2.235,2.4,'High-pressure turbine'],[2.4,2.69,'Low-pressure turbine'],[2.69,3.045,'Duct to the power turbine'],[3.045,3.53,'Power turbine'],[3.53,9,'Exhaust']];
 let dirty=true,moving=0,last=performance.now(),many=3,cost=16,slow=0;const FAST=[{d:norm([-.42,.80,.74]),c:[1.75,1.69,1.61]},{d:norm([.18,1,.12]),c:[.42,.47,.55]},{d:norm([.6,.5,-.9]),c:[.40,.45,.5]}],FULL=lamps(64);

@@ -4,7 +4,7 @@ import "spec";
 
 // ---------------------------------------------------------------- shafts
 // low-pressure shaft: splined at both ends, a lock nut on each
-lpShaftLine = [[42, 40], [60, 40], [62, 42.7], [62, 132], [66, 136], [66, 930], [60, 938], [60, 2560], [66, 2568], [66, 2636], [62, 2640], [62, 2774], [42, 2774]];
+lpShaftLine = [[42, 40], [60, 40], [62, 42.7], [62, 132], [66, 136], [66, 930], [60, 938], [60, 2370], [66, 2376], [66, 2420], [60, 2426], [60, 2560], [66, 2568], [66, 2636], [62, 2640], [62, 2774], [42, 2774]];
 lpShaft(z0, z1) {
   q = kit.rz();
   d = remap(profileXY(lpShaftLine), [q.x, q.y, 0]);
@@ -38,13 +38,17 @@ bearing(zc, r0, r1, w, n, rb) {
   return max(min(rings, cage), kit.wedge(n));
 }
 ball(zc, r0, r1, rb) { return length([p.x - 0.5 * (r0 + r1), p.y, p.z - zc]) - rb; }
-rollerBearing(zc, r0, r1, w, n, rr) {
+rollerInner(zc, r0, r1, w, n, rr) {
   rm = 0.5 * (r0 + r1);
-  inner = min(kit.band(r0, rm - rr, zc - w, zc + w, 0.8), min(kit.band(r0, rm - rr * 0.4, zc - w, zc - w * 0.72, 0.6), kit.band(r0, rm - rr * 0.4, zc + w * 0.72, zc + w, 0.6)));
-  outer = kit.band(rm + rr, r1, zc - w, zc + w, 0.8);
-  cage = max(max(kit.band(rm - rr * 0.18, rm + rr * 0.18, zc - w * 0.94, zc + w * 0.94, 0.6), rr * 1.05 - length([p.x - rm, p.y])), 0 - 1e5);
-  return max(min(min(inner, outer), cage), kit.wedge(n));
+  shoulders = min(kit.band(r0, rm - rr * 0.4, zc - w, zc - w * 0.72, 0.6), kit.band(r0, rm - rr * 0.4, zc + w * 0.72, zc + w, 0.6));
+  return max(min(kit.band(r0, rm - rr, zc - w, zc + w, 0.8), shoulders), kit.wedge(n));
 }
+rollerOuter(zc, r0, r1, w, n, rr) { return max(kit.band(0.5 * (r0 + r1) + rr, r1, zc - w, zc + w, 0.8), kit.wedge(n)); }
+rollerCarrier(zc, r0, r1, w, n, rr) {
+  rm = 0.5 * (r0 + r1);
+  return max(max(kit.band(rm - rr * 0.18, rm + rr * 0.18, zc - w * 0.94, zc + w * 0.94, 0.6), rr * 1.05 - length([p.x - rm, p.y])), kit.wedge(n));
+}
+rollerBearing(zc, r0, r1, w, n, rr) { return min(min(rollerInner(zc, r0, r1, w, n, rr), rollerOuter(zc, r0, r1, w, n, rr)), rollerCarrier(zc, r0, r1, w, n, rr)); }
 roller(zc, r0, r1, w, rr) { rm = 0.5 * (r0 + r1); return cylinderCapped([rm, 0, zc - w * 0.7], [rm, 0, zc + w * 0.7], rr, intersectRound(0.8)); }
 
 // ---------------------------------------------------------------- fixed frames that carry the bearings: cone, housing, seal ring
@@ -69,15 +73,52 @@ housingB() {
   hole = min(length([p.x - 250, p.y]) - 13, length([p.x - 330, p.y]) - 17);
   return max(min(max(min(lp, hp), -max(hole, 1120 - p.z > 0 ? -1 : 1)), min(seals, min(tube, min(web, webB)))), kit.wedge(16));
 }
-// rear of the low-pressure spool, hung from the hub of the turbine centre frame
-housingC() {
-  q = kit.rz();
-  cone = min(kit.stroke(q, [[126, 2730], [150, 2742], [336, 2800]], 3, 3.6), kit.band(120.4, 131, 2706, 2754, 1.5));
-  seals = min(kit.band(82, 122, 2754, 2760, 1), kit.band(82, 122, 2700, 2706, 1));
-  cap = kit.stroke(q, [[122, 2760], [122, 2800], [100, 2822], [0, 2822]], 4, 2.6);
-  hole = max(length([p.x - 240, p.y]) - 15, kit.slab(2740, 2800));
-  return max(min(max(cone, -hole), min(seals, cap)), kit.wedge(16));
+// ---------------------------------------------------------------- rear low-pressure bearing on a spring and in an oil film
+// The bearing sits in a ring that hangs on 24 spring bars (squirrel cage). The ring floats in a film of oil inside the housing (squeeze-film damper):
+// the bars set the stiffness, the film takes the energy out. engine/rotor/tune.py finds the numbers: bars 8.5 x 6 x 98 mm, film 36 mm long and 0.15 mm thick.
+springCage() {            // one slot in the middle of each slice, half a bar on each side
+  grooves = min(kit.band(125.4, 140, 2708, 2711.2, 0.2), kit.band(125.4, 140, 2748.8, 2752, 0.2));
+  s = [abs(p.y) - 6.22, abs(p.z - 2811) - 43];
+  slot = length(max(s, 0)) + min(max(s.x, s.y), 0) - 6;
+  tube = max(kit.band(123, 129, 2754, 2870, 0.2), -slot);
+  ring = max(unionRound(min(kit.band(120.2, 130, 2704, 2756, 0.8), kit.band(112, 122, 2745.4, 2752, 0.8)), tube, 2.5), max(kit.rad() - 130, p.z - 2790));
+  body = min(ring, max(tube, 2788 - p.z));
+  flange = max(kit.band(122, 160, 2866.1, 2877, 0.8), 4.1 - length([p.x - 149, p.y]));
+  return max(max(unionRound(body, flange, 4), -grooves), kit.wedge(24));
 }
+// piston rings keep the oil in the film, a ring nut holds the bearing
+pistonRings() { return max(min(kit.band(126, 130.12, 2708.2, 2711, 0.2), kit.band(126, 130.12, 2749, 2751.8, 0.2)), kit.wedge(24)); }
+bearingNut() { return max(max(kit.band(111, 120, 2706, 2714.7, 0.6), 3.2 - length([p.x - 116, p.y, 0.8 * (p.z - 2705)])), kit.wedge(24)); }
+// housing: bore of the oil film, wall round the spring bars, cone and 16 ribs out to the hub that stands on the struts
+damperHousing() {         // slice of 45 degrees: two ribs, three bolt holes
+  q = kit.rz();
+  a = atan(p.y, p.x);
+  y = q.x * sin(abs(a) - radians(11.25));
+  c = a - radians(15) * floor(a / radians(15) + 0.5);
+  sleeve = min(kit.band(130.15, 141, 2698, 2760, 0.8), kit.band(133, 139, 2754, 2862, 0.4));
+  flange = max(kit.band(133, 160, 2855, 2866, 0.8), 4.1 - length([q.x * cos(c) - 149, q.x * sin(c)]));
+  cone = kit.stroke(q, [[138, 2708], [318, 2772]], 2, 3.5);
+  hub = kit.stroke(q, [[326.2, 2752], [322.9, 2798]], 2, 3.9);
+  front = 0.335 * (q.x - 138) - 0.9422 * (q.y - 2708);
+  rear = 0.2462 * (q.x - 137) + 0.9692 * (q.y - 2838);
+  hole = min(length([q.x - 196, q.y - 2775]) - 25, length([q.x - 262, q.y - 2783]) - 13);
+  web = max(max(abs(y) - 2.4, max(front, rear)), max(max(136 - q.x, q.x - 321), -hole));
+  cap = max(max(abs(y) - 7.5, abs(rear) - 2.4), max(136 - q.x, q.x - 321));
+  rim = max(abs(y) - 5.5, abs(hole) - 2.2);
+  bore = min(kit.band(100, 130.15, 2690, 2770, 0), kit.band(100, 133, 2759, 2880, 0));
+  return max(max(unionRound(unionRound(min(sleeve, flange), unionRound(cone, hub, 6), 6), min(web, min(cap, rim)), 3), -bore), kit.wedge(8));
+}
+// front seal: carbon ring on the shaft in a carrier bolted to the housing
+sealCarrier() { return max(min(kit.band(92, 141, 2690, 2697.9, 0.8), kit.band(92, 96, 2690, 2702, 0.6)), kit.wedge(16)); }
+sealCarbon() { return max(max(kit.band(80.5, 91.8, 2690.5, 2700, 0.5), -kit.band(70, 82.5, 2693.5, 2697, 0.3)), kit.wedge(16)); }
+sealBolts() { return kit.boltHead([p.x - 134, p.y, 2690 - p.z], 7); }
+// cover of the oil sump, and the bolts through cover, cage and housing
+sumpCap() { return max(max(kit.stroke(kit.rz(), [[158, 2879.3], [134, 2879.3], [116, 2893], [64, 2905], [0, 2907]], 5, 2.1), 4.1 - length([p.x - 149, p.y])), kit.wedge(24)); }
+supportBolts() { return kit.bolt([p.x - 149, p.y, p.z - 2855], 26.4, 12); }
+// oil feed of the film: from the hub, between two ribs, to the bore of the housing
+oilLine = [[314.9, 0, 2786], [290, 0, 2786], [176, 0, 2731], [145.1, 0, 2731]];
+damperOil() { return kit.tubeAxis(oilLine, 4, 14) - 4; }
+damperOilNuts() { return min(kit.tubeNut([144.6, 0, 2731], [160, 0, 2731], 13, 15), kit.tubeNut([315.2, 0, 2786], [300, 0, 2786], 13, 15)); }
 // power turbine: roller and thrust bearing inside the exhaust hub
 housingD() {
   q = kit.rz();

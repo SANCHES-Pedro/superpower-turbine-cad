@@ -32,6 +32,6 @@ for ln in code:
         after=ln[round((x-92)/cw)+len(t):].lstrip()[:1];c=SOFT if t.startswith('//') else (255,186,110) if t[0].isdigit() else BLUE if t[0].isalpha() and after=='(' else (214,160,240) if t=='return' else (232,236,240);d.text((x,y+10),t,font=mono,fill=c,anchor='lm');x+=cw*len(t)
     y+=49
 top=y+58
-for k,(p,a,s) in enumerate(((A,'1 blade','what this function makes'),(B,'33 copies','the first compressor stage'),(C,'7,393 solids','the whole engine, here with the casing open'))):
+for k,(p,a,s) in enumerate(((A,'1 blade','what this function makes'),(B,'33 copies','the first compressor stage'),(C,'7,603 solids','the whole engine, here with the casing open'))):
     x=60+k*(w+18);im.paste(p,(x,top));d.text((x+20,H-92),a,font=font(37,2),fill=WHITE,anchor='lm');d.text((x+20,H-46),s,font=font(29,5),fill=SOFT,anchor='lm')
 im.save(out,optimize=True);print(out,len(code),'lines of code, longest',max(map(len,code)),'characters, pictures start at',top)
