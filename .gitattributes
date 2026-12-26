@@ -1,2 +1,4 @@
 superpower-engine-3d.html linguist-generated=true
+docs/index.html linguist-generated=true
+docs/engine.bin binary
 engine/live_*.gsl linguist-generated=true

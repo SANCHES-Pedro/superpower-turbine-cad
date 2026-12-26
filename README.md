@@ -2,6 +2,8 @@
 
 ![The film on top, the bare 3D model below: same camera, same frame. Then a cut through the whole engine](proof/preview.webp)
 
+**[Turn the engine in your browser](https://www.ppsanchez.com/superpower-turbine-cad/)**: open the casing and cut it anywhere. Nothing to install.
+
 A 3D model of the engine inside Boom Supersonic's Superpower power unit, built with implicit (signed-distance) CAD in GSL, and a short film of it starting up. 7,393 solids, made from 177 different parts. Every part is a function in `engine/`.
 
 Independent study. Not made, checked or endorsed by Boom Supersonic. No Boom files or logos are used.
@@ -18,7 +20,7 @@ No image or video generator was used. Claude wrote the code under my direction, 
 
 | File | On GitHub | What it is |
 |---|---|---|
-| `superpower-engine-3d.html` | in the repository | the 3D model in the browser: turn it, open the casing, cut it anywhere. One file, works offline. Download it and double-click, GitHub itself shows only its code |
+| `superpower-engine-3d.html` | [web page](https://www.ppsanchez.com/superpower-turbine-cad/) | the 3D model in the browser: turn it, open the casing, cut it anywhere. The file does the same without internet: download it and double-click |
 | `proof/superpower-proof.mp4` | [release](https://github.com/SANCHES-Pedro/superpower-turbine-cad/releases/download/v1.0/superpower-proof.mp4) | the film on top, the bare 3D model below, same camera and same frame, then a cut through the whole engine. 40 s, with sound |
 | `proof/superpower-cut.mp4` | [release](https://github.com/SANCHES-Pedro/superpower-turbine-cad/releases/download/v1.0/superpower-cut.mp4) | only the cut, 14 s |
 | `superpower-engine-film.mp4` | [release](https://github.com/SANCHES-Pedro/superpower-turbine-cad/releases/download/v1.0/superpower-engine-film.mp4) | the film, 26 s, 1080p, with sound (48 MB) |
@@ -60,7 +62,7 @@ The film shows the engine in slow motion, so you can see the blades: the output 
 | Outline against Boom's side picture | 95.4 % shared area (the box at the front of the picture is left out on purpose); typical edge error 11 mm on top, 7 mm below, at the estimated scale |
 | `superpower-engine.glb` | opens in Blender and in the trimesh library with the right size and all parts; every part keeps its volume within 2 %, and no corner of the mesh lies more than 1.4 mm away from the CAD |
 | `superpower-engine-cutaway.usdz` | passes Apple's `usdchecker --arkit`; Apple's RealityKit loads it in about 1 s and SceneKit draws it with all three shafts turning. Not opened in the Quick Look window itself. Small parts are simplified in this file |
-| `superpower-engine-3d.html` | works in Chrome, at desktop and phone size, and in WebKit, the engine of Safari: no errors, no network requests. Not tried on a real phone |
+| Browser viewer | works in Chrome, at desktop and phone size, and in WebKit, the engine of Safari, without errors. The one-file version makes no network requests. Not tried in Firefox or on a real phone |
 | Proof clip | 960 pictures, 40.0 s. Film and model compared in 49 pictures: the same place to within 1 pixel of 960 from second 2.2 on, up to 3 pixels before that |
 | Live modules | same solids as the CAD functions: 49,491 random points compared, 1 differs, by 0.03 mm. All four opened and drew in a Chromium browser on an Apple M3 |
 | Film | 624 pictures, 1920 x 1080, 24 per second, 26.0 s. Every picture scanned: none frozen, none out of line with its neighbours |
@@ -147,6 +149,12 @@ python3 engine/viewer/pack.py superpower-engine.glb full.bin.gz
 
 ```bash
 python3 engine/viewer/build.py web.bin.gz superpower-engine-3d.html
+```
+
+The same viewer for the web page, with the model as a separate file:
+
+```bash
+python3 engine/viewer/build.py web.bin.gz docs
 ```
 
 ```bash
