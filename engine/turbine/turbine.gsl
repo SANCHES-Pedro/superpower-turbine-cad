@@ -1,0 +1,158 @@
+// turbine: high-pressure turbine (1 stage), low-pressure turbine (2 stages), free power turbine (3 stages).
+// Rotor rows  j = 0 HPT   1, 2 LPT   3, 4, 5 power turbine
+// Vane rows   j = 0 HPT nozzle   1, 2 LPT   3, 4, 5 power turbine
+import "kit";
+import "spec";
+import "airfoil";
+
+tipWall(j, z) { return j == 0 ? spec.hptTip(z) : (j < 3 ? spec.lptTip(z) : spec.ptTip(z)); }
+hubWall(j, z) { return j == 0 ? spec.hptHub(z) : (j < 3 ? spec.lptHub(z) : spec.ptHub(z)); }
+
+// ---------------------------------------------------------------- rotor blades
+rZ = [2330, 2500, 2620, 3150, 3295, 3450];
+rN = [68, 92, 98, 84, 80, 72];
+rH = [345, 344, 341, 473, 478, 482];
+rT = [404, 439, 470, 626, 712, 796];
+rHub = [[-14, 44, 0.300, 0.200], [-15, 43, 0.270, 0.170], [-17, 44, 0.265, 0.165], [-14, 50, 0.275, 0.170], [-15, 54, 0.270, 0.165], [-16, 58, 0.265, 0.160]];
+rMid = [[-24, 43, 0.262, 0.165], [-22, 43, 0.235, 0.130], [-25, 43, 0.225, 0.125], [-21, 49, 0.238, 0.125], [-24, 52, 0.225, 0.115], [-28, 55, 0.205, 0.105]];
+rTip = [[-34, 43, 0.225, 0.130], [-31, 43, 0.195, 0.095], [-35, 43, 0.180, 0.090], [-30, 49, 0.195, 0.090], [-36, 51, 0.170, 0.080], [-43, 54, 0.140, 0.072]];
+rEdge = [0.55, 0.45, 0.45, 0.50, 0.55, 0.55];
+rFil = [3.0, 2.6, 2.6, 3.2, 3.4, 3.6];
+half = [23.5, 23.0, 23.0, 26.5, 29.0, 31.5];     // half width of the platform
+rimW = [21.0, 18.0, 18.0, 21.0, 22.5, 24.0];     // half width of the disc rim and of the blade root
+
+// fir-tree root: half outline as [half width, depth], three pairs of teeth
+treePts = [[0.62, 0.02], [0.62, -0.10], [1.00, -0.24], [1.00, -0.31], [0.50, -0.42], [0.82, -0.55], [0.82, -0.62], [0.36, -0.73], [0.62, -0.85], [0.62, -0.92], [0.44, -1.00], [-0.44, -1.00], [-0.62, -0.92], [-0.62, -0.85], [-0.36, -0.73], [-0.82, -0.62], [-0.82, -0.55], [-0.50, -0.42], [-1.00, -0.31], [-1.00, -0.24], [-0.62, -0.10], [-0.62, 0.02]];
+rootW = [8.4, 6.4, 6.2, 9.6, 10.2, 11.4];
+rootD = [27, 21, 21, 27, 29, 31];
+rootTop = [331, 332, 329, 460, 465, 469];
+tree(j, grow) {
+  q = [p.y, p.x - rootTop[j], 0];
+  pts = map((v) { return [-v.x * (rootW[j] - 0.8), v.y * (rootD[j] - 0.8)]; }, treePts);
+  return remap(profileXY(pts), q) - 0.8 - grow;
+}
+blade(j) { return airfoil.solid(rZ[j], rH[j], rT[j], rHub[j], rMid[j], rTip[j], [0, 0], rEdge[j]); }
+rotorBlade(j) {
+  r = kit.rad();
+  hubR = hubWall(j, p.z);
+  tipR = tipWall(j, p.z) - 0.8;
+  z = p.z - rZ[j];
+  hub = max(r - hubR, hubR - 5 - r);
+  shrouded = j > 0;
+  band = max(r - tipR, tipR - 3.2 - r);
+  lean = tan(radians(rTip[j].x));
+  topSide = remap(kit.wedge(rN[j]), [p.x, p.y - lean * z, p.z]);
+  shroud = max(max(band, abs(z) - half[j] + 3), topSide);
+  fins = max(min(abs(z + half[j] * 0.45), abs(z - half[j] * 0.45)) - 0.7, max(r - tipR - 5.5, tipR - 2 - r));
+  foil = max(blade(j), max(r - tipR, hubR - 3 - r));
+  gas = shrouded ? min(unionRound(unionRound(foil, max(hub, abs(z) - half[j]), rFil[j]), shroud, 2.0), max(fins, topSide)) : unionRound(foil, max(hub, abs(z) - half[j]), rFil[j]);
+  // neck between platform and root, hollowed at the sides
+  neck = max(max(abs(p.y) - rootW[j] * 0.62, abs(z) - rimW[j]), max(p.x - rH[j] + 3, rootTop[j] - p.x));
+  root = max(tree(j, 0), abs(z) - rimW[j]);
+  wing = kit.band(rH[j] - 9, rH[j] - 6.5, rZ[j] - half[j] - 4, rZ[j] + half[j] + 4, 0.5);
+  lower = min(unionRound(neck, max(hub, abs(z) - half[j]), 3), min(root, max(wing, max(abs(z) - half[j] - 4, rimW[j] - 1 - abs(z)))));
+  side = max(kit.wedge(rN[j]), 0);
+  return min(max(gas, max(kit.wedge(rN[j]), rH[j] - 9 - r)), max(max(lower, r - hubR), kit.wedge(rN[j])));
+}
+
+// ---------------------------------------------------------------- high-pressure blade with film-cooling holes, tip pocket, trailing-edge slots
+holeRow(f, x0, chord, side, pitch, off, d) {
+  r = kit.rad();
+  return max(length([f.x - (x0 - 0.5) * chord, domain.repeatCentered(r - off, pitch)]) - 0.5 * d, -side * f.y);
+}
+noseHoles(f, chord, pitch, off, d) {
+  r = kit.rad();
+  return max(length([f.y, domain.repeatCentered(r - off, pitch)]) - 0.5 * d, f.x + 0.5 * chord - 3.2);
+}
+hptBlade() {
+  r = kit.rad();
+  body = rotorBlade(0);
+  f = airfoil.frame(rZ[0], rH[0], rT[0], rHub[0], rMid[0], rTip[0], [0, 0], rEdge[0]);
+  ch = 43.4;
+  span = max(rH[0] + 5 - r, r - rT[0] + 4);
+  rows = min(min(noseHoles(f, ch, 3.2, 0, 0.9), holeRow(f, 0.075, ch, 1, 3.2, 1.6, 0.9)), min(min(holeRow(f, 0.075, ch, -1, 3.2, 1.6, 0.9), holeRow(f, 0.16, ch, 1, 3.0, 0, 0.9)), min(holeRow(f, 0.30, ch, -1, 3.0, 0.8, 0.9), holeRow(f, 0.62, ch, -1, 3.0, 1.8, 0.9))));
+  slots = max(max(abs(domain.repeatCentered(r, 4.4)) - 1.4, abs(f.y) - 0.42), (0.90 - 0.5) * ch - f.x);
+  pocket = max(length([max(f.w, 0), f.y]) - f.z + 1.35, 401.6 - r);
+  return max(body, -min(max(min(rows, slots), span), pocket));
+}
+
+// ---------------------------------------------------------------- vanes
+vZ = [2265, 2440, 2560, 3085, 3225, 3375];
+vN = [40, 48, 64, 56, 64, 64];
+vH = [337, 345, 342, 467, 476, 480];
+vT = [401, 420, 456, 590, 668, 758];
+vHub = [[37, 61, -0.182, 0.170], [26, 66, -0.200, 0.150], [25, 51, -0.205, 0.140], [25, 73, -0.195, 0.145], [25, 71, -0.205, 0.135], [24, 74, -0.200, 0.130]];
+vMid = [[38, 62, -0.182, 0.165], [27, 67, -0.198, 0.140], [26, 52, -0.200, 0.130], [26, 74, -0.190, 0.135], [25, 73, -0.195, 0.125], [24, 77, -0.190, 0.118]];
+vTip = [[39, 63, -0.182, 0.160], [28, 69, -0.196, 0.135], [27, 53, -0.196, 0.125], [27, 76, -0.188, 0.130], [26, 76, -0.188, 0.118], [25, 81, -0.182, 0.110]];
+vZ0 = [2237, 2404, 2531, 3044, 3185, 3331];
+vZ1 = [2293, 2473, 2587, 3121, 3262, 3414];
+vEdge = [0.65, 0.60, 0.55, 0.70, 0.70, 0.70];
+vane(j) {
+  r = kit.rad();
+  hubR = hubWall(j, p.z);
+  tipR = tipWall(j, p.z);
+  z0 = vZ0[j];
+  z1 = vZ1[j];
+  b = airfoil.solid(vZ[j], vH[j], vT[j], vHub[j], vMid[j], vTip[j], [0, 0], vEdge[j]);
+  outer = max(tipR - r, r - tipR - 5);
+  inner = max(r - hubR, hubR - 5 - r);
+  gas = max(unionRound(unionRound(b, outer, 3.4), inner, 3.4), max(r - tipR - 5, hubR - 5 - r));
+  t0 = tipWall(j, z0);
+  t1 = tipWall(j, z1);
+  feet = min(kit.band(t0 + 2, t0 + 16, z0, z0 + 5, 0.5), kit.band(t1 - 2, t1 + 15, z1 - 5, z1, 0.5));
+  lugs = min(kit.band(vH[j] - 15, vH[j] - 3, z0 + 4, z0 + 8, 0.5), kit.band(vH[j] - 15, vH[j] - 3, z1 - 8, z1 - 4, 0.5));
+  land = kit.band(vH[j] - 20, vH[j] - 14.5, z0 + 4, z1 - 4, 0.5);
+  return max(min(max(gas, kit.slab(z0, z1)), min(feet, min(lugs, land))), kit.wedge(vN[j]));
+}
+// first nozzle: film-cooled
+hptVane() {
+  r = kit.rad();
+  f = airfoil.frame(vZ[0], vH[0], vT[0], vHub[0], vMid[0], vTip[0], [0, 0], vEdge[0]);
+  ch = 62;
+  span = max(vH[0] + 5 - r, r - vT[0] + 5);
+  rows = min(min(min(noseHoles(f, ch, 3.6, 0, 1.1), holeRow(f, 0.055, ch, 1, 3.6, 1.8, 1.1)), min(holeRow(f, 0.055, ch, -1, 3.6, 1.8, 1.1), holeRow(f, 0.12, ch, -1, 3.4, 0, 1.1))), min(min(holeRow(f, 0.12, ch, 1, 3.4, 1.7, 1.1), holeRow(f, 0.30, ch, 1, 3.4, 0, 1.1)), min(holeRow(f, 0.50, ch, 1, 3.4, 1.7, 1.1), holeRow(f, 0.34, ch, -1, 3.4, 1.7, 1.1))));
+  slots = max(max(abs(domain.repeatCentered(r, 5.2)) - 1.7, abs(f.y) - 0.5), (0.92 - 0.5) * ch - f.x);
+  return max(vane(0), -max(min(rows, slots), span));
+}
+
+// ---------------------------------------------------------------- discs with fir-tree slots, one slice per blade
+bore = [86, 78, 78, 132, 132, 132];
+cobW = [46, 25, 27, 36, 38, 40];
+cobH = [52, 34, 36, 58, 60, 62];
+webA = [15, 7.5, 7.5, 11, 11.5, 12];
+webB = [9.5, 5.2, 5.2, 7.5, 8, 8.5];
+rimH = [33, 27, 27, 33, 35, 37];          // full-width depth of the rim, deeper than the slots
+discPts(j) {
+  rb = bore[j];
+  cw = cobW[j];
+  ch = cobH[j];
+  w1 = webA[j];
+  w2 = webB[j];
+  rr = rootTop[j] + 1;
+  rw = rimW[j];
+  h = rimH[j];
+  return [[rb, -cw], [rb + ch, -cw], [rb + ch + cw * 0.6, -w1], [rr - h - rw * 0.8, -w2], [rr - h, -rw], [rr, -rw], [rr, rw], [rr - h, rw], [rr - h - rw * 0.8, w2], [rb + ch + cw * 0.6, w1], [rb + ch, cw], [rb, cw]];
+}
+discEase = [3, 5, 18, 14, 4, 0.8, 0.8, 4, 14, 18, 5, 3];
+disc(j) {
+  q = [kit.rad(), p.z - rZ[j]];
+  pts = discPts(j);
+  d = remap(profileXY(pts, kit.everyCurve(pts), map((f) { return cornerFillet(f); }, discEase)), [q.x, q.y, 0]);
+  return max(max(d, -tree(j, 0.16)), kit.wedge(rN[j]));
+}
+// arms, seal teeth and stub shafts between the discs. k = 0 HPT, 1 LPT, 2 power turbine
+armN = 48;
+arms(k) {
+  q = kit.rz();
+  hpt = min(min(kit.stroke(q, [[193, 2256], [197, 2300], [204, 2322]], 3, 4.5), kit.band(178, 214, 2247, 2256, 0.8)), kit.stroke(q, [[168, 2342], [124, 2368], [104, 2384], [104, 2414]], 4, 4.2));
+  hptFin = min(kit.tooth(q, 292, 0.1, 2300), kit.stroke(q, [[300, 2300], [300, 2282]], 2, 1.6));
+  lpt = min(kit.stroke(q, [[309, 2516], [309, 2604]], 2, 2.6), kit.stroke(q, [[176, 2628], [120, 2652], [74, 2664]], 3, 4.4));
+  lptTube = kit.band(66.2, 80, 2640, 2756, 1.2);
+  lptFin = kit.teeth3(q, 311, 10, 2560, 14);
+  pt1 = kit.stroke(q, [[430, 3170], [430, 3274]], 2, 4);
+  pt2 = kit.stroke(q, [[434, 3316], [434, 3428]], 2, 4.2);
+  ptRear = kit.stroke(q, [[260, 3460], [180, 3484], [122, 3494]], 3, 7);
+  ptFin = min(kit.teeth3(q, 433.5, 21, 3225, 16), kit.teeth3(q, 437.6, 21, 3375, 17));
+  body = k == 0 ? min(hpt, hptFin) : (k == 1 ? min(min(lpt, lptTube), lptFin) : min(min(pt1, pt2), min(ptRear, ptFin)));
+  return max(body, kit.wedge(armN));
+}

@@ -1,0 +1,19 @@
+# made by the code
+engine/parts/
+__pycache__/
+*.blend
+*.blend1
+*.bin.gz
+*.wav
+/frames/
+/mesh/
+/scan/
+/strip.png
+/quicklook.glb
+
+# big files: they are in the release
+*.mp4
+*.glb
+*.usdz
+
+.DS_Store

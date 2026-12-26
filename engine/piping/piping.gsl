@@ -1,0 +1,155 @@
+// piping: compressor-bleed pipes, ring manifold ahead of the power turbine, dump pipe, case-cooling tubes.
+import "kit";
+
+// polar turn about the engine axis: point at radius r, offset angle d (degrees) from the pipe's own plane
+turn(r, d, z) { a = radians(d); return [r * cos(a), r * sin(a), z]; }
+
+// one bleed pipe, standing on +X: port at the bleed belt, long run at radius 617, second port on the turbine case,
+// and a branch that steps round the engine by d degrees and feeds the ring manifold
+bleedRun(d) {
+  main = kit.tubeAxis([[428, 0, 1678], [617, 0, 1678], [617, 0, 2545], [505, 0, 2545]], 4, 62);
+  br = kit.tubeAxis([[617, 0, 2262], turn(617, 0, 2286), turn(657, d, 2392), turn(657, d, 3000)], 4, 24);
+  weldA = weldRing([617, 0, 1742], [0, 0, 1], 21.5);
+  weldB = weldRing([617, 0, 2481], [0, 0, 1], 21.5);
+  weldC = weldRing([553, 0, 1678], [1, 0, 0], 21.5);
+  weldD = weldRing([553, 0, 2545], [1, 0, 0], 21.5);
+  weldE = weldRing(turn(657, d, 2420), [0, 0, 1], 21.5);
+  return min(unionRound(main, br, 9) - 21.5, min(min(weldA, weldB), min(weldC, min(weldD, weldE))));
+}
+weldRing(c, k, r0) {
+  q = p - c;
+  h = dot(q, k);
+  return length([length(q - h * k) - r0, h]) - 1.7;
+}
+// flanges at the three ends, their bolts, band clamps with standoffs
+bleedFlange(c, k, u, r0) {
+  q = p - c;
+  h = dot(q, k);
+  a = dot(q, u);
+  w = q - h * k - a * u;
+  b = length(w);
+  oval = remap(lineSegment([-29, 0, 0], [29, 0, 0]) - 17, [a, b, 0]);
+  return max(max(min(oval, length([a, b]) - 34), abs(h) - 6.5), 19.6 - length([a, b]));
+}
+bleedFittings(d) {
+  e = turn(1, d, 0);
+  t = [-e.y, e.x, 0];
+  f = min(bleedFlange([443, 0, 1678], [1, 0, 0], [0, 1, 0], 21), min(bleedFlange([522, 0, 2545], [1, 0, 0], [0, 1, 0], 21), bleedFlange(turn(657, d, 2972), [0, 0, 1], t, 21)));
+  bossA = max(length([p.y, p.z - 1678]) - 30, max(430 - p.x, p.x - 437));
+  bossB = max(length([p.y, p.z - 2545]) - 30, max(507 - p.x + 0.33 * (p.z - 2545), p.x - 516));
+  scr = min(screwPair([449.5, 0, 1678], [1, 0, 0], [0, 1, 0]), min(screwPair([528.5, 0, 2545], [1, 0, 0], [0, 1, 0]), screwPair(turn(657, d, 2965.5), [0, 0, -1], t)));
+  return min(f, min(min(bossA, bossB), scr));
+}
+screwPair(c, k, u) {
+  q = p - c;
+  h = dot(q, k);
+  a = abs(dot(q, u)) - 32;
+  b = dot(q, cross(k, u));
+  return kit.boltHead([a, b, h], 11);
+}
+clampAt(z, rBase) {
+  c = length([p.x - 617, p.y]);
+  band2 = max(max(c - 25.5, 21.4 - c), abs(p.z - z) - 9);
+  ears = boxCentered([617, 32, z], [9, 20, 18], intersectRound(1.5));
+  ears2 = boxCentered([617, -32, z], [9, 20, 18], intersectRound(1.5));
+  leg = max(max(abs(p.z - z) - 8, abs(abs(p.y) - 34) - 1.6), max(rBase - p.x, p.x - 617));
+  foot = max(max(abs(p.z - z) - 16, abs(p.y) - 46), max(rBase - 1 - p.x, p.x - rBase - 3));
+  bolts = min(kit.boltHead([p.y - 34, p.z - z, p.x - 621.5], 9), kit.boltHead([p.y + 34, p.z - z, p.x - 621.5], 9));
+  return min(min(band2, min(ears, ears2)), min(min(leg, foot), bolts));
+}
+clamps() { return min(clampAt(2184, 557), clampAt(2437, 487)); }
+
+// ---------------------------------------------------------------- ring manifold round the power-turbine case (32 slices)
+ringR = 689;
+ringZ = 3045;
+ringT = 68;
+ringManifold() {
+  c = length([length(p.xy) - ringR, p.z - ringZ]);
+  tube = max(c - ringT, ringT - 3.2 - c);
+  seam = max(max(c - ringT - 1.4, ringT - 1 - c), abs(p.y) - 3);
+  return max(min(tube, seam), kit.wedge(32));
+}
+// short feeds from the ring into the case, 16 of them
+ringFeed() {
+  a = [668, 0, 3098];
+  b = [650, 0, 3128];
+  t = kit.tubeAxis([[676, 0, 3086], [664, 0, 3112], [640, 0, 3126]], 3, 8) - 17;
+  collar2 = max(length(p - [647, 0, 3121]) - 30, abs(0.81 * (p.x - 652) - 0.59 * (p.z - 3121)) - 4);
+  return max(min(t, collar2), ringT - 2 - length([length(p.xy) - ringR, p.z - ringZ]));
+}
+// stay that hangs the ring from the case
+ringStay() {
+  c = length([length(p.xy) - ringR, p.z - ringZ]);
+  strap = max(max(c - ringT - 5, ringT + 0.2 - c), abs(p.y) - 14);
+  lug = boxCentered([770, 0, ringZ], [34, 28, 26], intersectRound(3));
+  arm = max(max(abs(p.y) - 9, abs(length([p.x - 700, p.z - 3010]) - 92) - 5), max(3052 - p.z, 610 - p.x));
+  nut = kit.boltHead([p.y, p.z - ringZ, p.x - 787], 17);
+  return min(min(strap, lug), nut);
+}
+// dump pipe: leaves the ring on the far upper side and runs aft to the exhaust drum
+dumpPipe() {
+  t = kit.tubeAxis([[720, 0, 3076], [838, 0, 3130], [925, 0, 3236], [925, 0, 4338]], 4, 62);
+  body = t - 58.5;
+  w = min(weldRing([925, 0, 3302], [0, 0, 1], 58.5), min(weldRing([925, 0, 3700], [0, 0, 1], 58.5), weldRing([925, 0, 4000], [0, 0, 1], 58.5)));
+  end = max(max(length([p.x - 925, p.y]) - 80, 58 - length([p.x - 925, p.y])), abs(p.z - 4326) - 6);
+  mid = max(max(length([p.x - 925, p.y]) - 74, 58 - length([p.x - 925, p.y])), abs(p.z - 3420) - 9);
+  return max(min(min(body, w), min(end, mid)), ringT - 3 - length([length(p.xy) - ringR, p.z - ringZ]));
+}
+
+// ---------------------------------------------------------------- case-cooling tubes round the power-turbine cone (32 slices)
+accZ = [3149, 3207, 3264, 3322, 3383];
+accR = [700, 742, 784, 826, 870];
+coolingTubes() {
+  r = length(p.xy);
+  a = reduce(nothing, (acc, i) { return min(acc, length([r - accR[i], p.z - accZ[i]])); }, list(5));
+  return max(max(a - 14.5, 12.5 - a), kit.wedge(32));
+}
+// strap that ties the five tubes together: a flat riveted plate with folded edges that stands over them, footed on the case at both ends.
+// skew: how many degrees it leans round the engine over its length (read off the photo: the plates run flatter than the cone)
+strapLine = [[3103, 688], [3120, 709], [3149, 730], [3414, 922.5], [3438, 922], [3456, 898], [3468, 846]];
+coolingStrap(skew) {
+  q = [length(p.xy), p.z, 0];        // r, z
+  s = [q.y, q.x, 0];                 // z, r: the order strapLine is written in
+  y = p.y - q.x * radians(skew) * (p.z - 3272) / 343;
+  plate = max(kit.stroke(s, strapLine, 7, 2.6), abs(y) - 33);
+  rims = max(kit.stroke([s.x, s.y - 4, 0], strapLine, 7, 6), abs(abs(y) - 32) - 1.7);
+  tube = min(min(length([q.x - 700, p.z - 3149]), length([q.x - 742, p.z - 3207])), min(length([q.x - 784, p.z - 3264]), min(length([q.x - 826, p.z - 3322]), length([q.x - 870, p.z - 3383]))));
+  clips = max(max(tube - 17, 14.8 - tube), abs(y) - 13);
+  posts = max(min(abs(p.z - 3164) - 3, min(abs(p.z - 3222) - 3, min(abs(p.z - 3279) - 3, abs(p.z - 3338) - 3))), max(abs(y) - 13, max(q.x - kit.wall(p.z, strapLine, 7, 8), kit.wall(p.z, strapLine, 7, 8) - 34 - q.x)));
+  w = kit.wall(p.z, strapLine, 7, 8);
+  at = min(abs(p.z - 3182), min(abs(p.z - 3299), abs(p.z - 3374)));
+  riv = length([at, abs(y) - 19, 0.85 * (q.x - w - 3)]) - 5.6;
+  return min(min(plate, rims), min(min(clips, posts), riv));
+}
+
+// ---------------------------------------------------------------- conduits and small lines (whole-engine coordinates; near side, repeated 180 degrees round)
+upperConduit() {
+  pts = [kit.atPhi(528, 31, 2300), kit.atPhi(546, 34, 2345), kit.atPhi(552, 43.5, 2420), kit.atPhi(562, 45, 2570), kit.atPhi(606, 36.5, 2745), kit.atPhi(607, 41, 2830), kit.atPhi(607, 66, 2842), kit.atPhi(607, 84, 2806), kit.atPhi(570, 86, 2790)];
+  t = kit.tubeAxis(pts, 9, 34) - 13;
+  ends = min(kit.tubeNut(kit.atPhi(566, 86, 2788), kit.atPhi(600, 84.5, 2803), 26, 36), kit.tubeNut(kit.atPhi(524, 30.8, 2296), kit.atPhi(546, 34, 2345), 26, 36));
+  return min(t, ends);
+}
+lowerConduit() {
+  pts = [kit.atPhi(520, -44, 2300), kit.atPhi(548, -45, 2345), kit.atPhi(556, -48.5, 2514), kit.atPhi(604, -47.5, 2620), kit.atPhi(607, -46, 2780), kit.atPhi(607, -39, 2826), kit.atPhi(607, -17, 2824), kit.atPhi(568, -14.5, 2822)];
+  t = kit.tubeAxis(pts, 8, 34) - 11;
+  t2 = kit.tubeAxis([kit.atPhi(520, -41, 2310), kit.atPhi(548, -42, 2352), kit.atPhi(558, -45.6, 2514), kit.atPhi(606, -44.6, 2620), kit.atPhi(608, -43.2, 2766), kit.atPhi(607, -37, 2800), kit.atPhi(607, -17, 2796), kit.atPhi(568, -14.5, 2794)], 8, 30) - 7;
+  return min(min(t, t2), kit.tubeNut(kit.atPhi(566, -14.4, 2822), kit.atPhi(600, -15.5, 2823.4), 24, 32));
+}
+// two small lines that climb over the side beam
+beamLines() {
+  one = kit.tubeAxis([kit.atPhi(452, 66, 1338), kit.atPhi(474, 58, 1338), kit.atPhi(500, 42, 1338), kit.atPhi(504, 24, 1338), kit.atPhi(484, 14, 1338), kit.atPhi(472, -10, 1338), kit.atPhi(440, -14, 1338)], 7, 24) - 5;
+  two = kit.tubeAxis([kit.atPhi(452, 66, 1360), kit.atPhi(474, 58, 1360), kit.atPhi(500, 42, 1360), kit.atPhi(504, 24, 1360), kit.atPhi(484, 14, 1360), kit.atPhi(472, -10, 1360), kit.atPhi(440, -14, 1360)], 7, 24) - 5;
+  r = length(p.xy);
+  clip = max(max(max(min(one, two) - 2, 5 - 100 * 1), 0 - 1e5), min(abs(atan(p.y, -p.x) - radians(33)) * r - 7, abs(atan(p.y, -p.x) - radians(2)) * r - 7));
+  bridge = max(boxCentered([0, 0, 0], [1, 1, 1]), 1);
+  return min(min(one, two), clip);
+}
+// sensor cable round the back of the ring manifold, with plugs (16 slices)
+sensorCable() {
+  r = length(p.xy);
+  c = length([r - 752, p.z - 3088]) - 3.6;
+  c2 = length([r - 746, p.z - 3096]) - 3.0;
+  plug = min(boxCentered([758, 0, 3091], [26, 44, 24], intersectRound(3)), min(cylinderCapped([757, -34, 3090], [757, 34, 3090], 8, intersectRound(1)), cylinderCapped([736, 0, 3110], [752, 0, 3096], 7, intersectRound(1))));
+  tie = max(length([r - 750, p.z - 3091]) - 9, abs(p.y - 95) - 4);
+  return max(min(min(c, c2), min(plug, tie)), kit.wedge(16));
+}

@@ -1,0 +1,226 @@
+@scene(2000)
+// Live, turning view of module high pressure compressor. Written by make_live.py from the part list and the packages: do not edit.
+import "kit";
+import "airfoil";
+import "hpc";
+import "spec";
+
+@range(0, 60) speed = 6;              // output shaft, turns a minute as shown (3,600 in life)
+base = speed * 6 * time;                 // degrees
+turnPT = base;
+turnLP = base * 6400 / 3600;             // the shafts keep their estimated speed ratio
+turnHP = base * 10500 / 3600;
+
+// distance to the ring-shaped zone a part lives in. Well outside it the part itself is not worked out: that keeps the view fast
+zone(r0, r1, z0, z1) { r = length(p.xy); return max(max(r0 - r, r - r1), kit.slab(z0, z1)); }
+// n copies of a shape round the engine axis, turned by a degrees. slant: tangential shift per mm along the axis of the slot a
+// compressor blade is cut to, zc: axial position of the blade
+ring(shape, n, a, slant, zc, far) { return choose(far > 15, far, max(remap(shape, fold(spun(a), n, slant, zc)), far)); }
+spun(a) { t = radians(-a); return [p.x * cos(t) - p.y * sin(t), p.x * sin(t) + p.y * cos(t), p.z]; }
+fold(q, n, slant, zc) {
+  s = tau / n;
+  r = length(q.xy);
+  a = atan(q.y, q.x);
+  c = a - s * round((a - slant * (q.z - zc) / max(r, 1)) / s);
+  return [r * cos(c), r * sin(c), q.z];
+}
+
+// functions of the packages, written out per stage
+hpc_rotorBlade_0() {
+  r = kit.rad();
+  hubR = spec.hpcHub(p.z);
+  b = airfoil.solid(spec.hpcRz[0], hpc.rH[0], hpc.rT[0], hpc.rHub[0], hpc.rMid[0], hpc.rTip[0], [0, 0], hpc.rEdge[0]);
+  hub = max(r - hubR, hubR - hpc.platform - r);
+  lean = tan(radians(hpc.rHub[0].x));
+  side = remap(kit.wedge(spec.hpcRn[0]), [p.x, p.y - lean * (p.z - spec.hpcRz[0]), p.z]);
+  body = max(unionRound(b, hub, hpc.rFil[0]), r - (spec.hpcTip(p.z) - 0.7));
+  return max(body, max(side, max(kit.slab(hpc.rZ0[0], hpc.rZ1[0]), hubR - hpc.platform - r)));
+}
+hpc_rotorBlade_1() {
+  r = kit.rad();
+  hubR = spec.hpcHub(p.z);
+  b = airfoil.solid(spec.hpcRz[1], hpc.rH[1], hpc.rT[1], hpc.rHub[1], hpc.rMid[1], hpc.rTip[1], [0, 0], hpc.rEdge[1]);
+  hub = max(r - hubR, hubR - hpc.platform - r);
+  lean = tan(radians(hpc.rHub[1].x));
+  side = remap(kit.wedge(spec.hpcRn[1]), [p.x, p.y - lean * (p.z - spec.hpcRz[1]), p.z]);
+  body = max(unionRound(b, hub, hpc.rFil[1]), r - (spec.hpcTip(p.z) - 0.7));
+  return max(body, max(side, max(kit.slab(hpc.rZ0[1], hpc.rZ1[1]), hubR - hpc.platform - r)));
+}
+hpc_rotorBlade_2() {
+  r = kit.rad();
+  hubR = spec.hpcHub(p.z);
+  b = airfoil.solid(spec.hpcRz[2], hpc.rH[2], hpc.rT[2], hpc.rHub[2], hpc.rMid[2], hpc.rTip[2], [0, 0], hpc.rEdge[2]);
+  hub = max(r - hubR, hubR - hpc.platform - r);
+  lean = tan(radians(hpc.rHub[2].x));
+  side = remap(kit.wedge(spec.hpcRn[2]), [p.x, p.y - lean * (p.z - spec.hpcRz[2]), p.z]);
+  body = max(unionRound(b, hub, hpc.rFil[2]), r - (spec.hpcTip(p.z) - 0.7));
+  return max(body, max(side, max(kit.slab(hpc.rZ0[2], hpc.rZ1[2]), hubR - hpc.platform - r)));
+}
+hpc_rotorBlade_3() {
+  r = kit.rad();
+  hubR = spec.hpcHub(p.z);
+  b = airfoil.solid(spec.hpcRz[3], hpc.rH[3], hpc.rT[3], hpc.rHub[3], hpc.rMid[3], hpc.rTip[3], [0, 0], hpc.rEdge[3]);
+  hub = max(r - hubR, hubR - hpc.platform - r);
+  lean = tan(radians(hpc.rHub[3].x));
+  side = remap(kit.wedge(spec.hpcRn[3]), [p.x, p.y - lean * (p.z - spec.hpcRz[3]), p.z]);
+  body = max(unionRound(b, hub, hpc.rFil[3]), r - (spec.hpcTip(p.z) - 0.7));
+  return max(body, max(side, max(kit.slab(hpc.rZ0[3], hpc.rZ1[3]), hubR - hpc.platform - r)));
+}
+hpc_rotorBlade_4() {
+  r = kit.rad();
+  hubR = spec.hpcHub(p.z);
+  b = airfoil.solid(spec.hpcRz[4], hpc.rH[4], hpc.rT[4], hpc.rHub[4], hpc.rMid[4], hpc.rTip[4], [0, 0], hpc.rEdge[4]);
+  hub = max(r - hubR, hubR - hpc.platform - r);
+  lean = tan(radians(hpc.rHub[4].x));
+  side = remap(kit.wedge(spec.hpcRn[4]), [p.x, p.y - lean * (p.z - spec.hpcRz[4]), p.z]);
+  body = max(unionRound(b, hub, hpc.rFil[4]), r - (spec.hpcTip(p.z) - 0.7));
+  return max(body, max(side, max(kit.slab(hpc.rZ0[4], hpc.rZ1[4]), hubR - hpc.platform - r)));
+}
+hpc_rotorBlade_5() {
+  r = kit.rad();
+  hubR = spec.hpcHub(p.z);
+  b = airfoil.solid(spec.hpcRz[5], hpc.rH[5], hpc.rT[5], hpc.rHub[5], hpc.rMid[5], hpc.rTip[5], [0, 0], hpc.rEdge[5]);
+  hub = max(r - hubR, hubR - hpc.platform - r);
+  lean = tan(radians(hpc.rHub[5].x));
+  side = remap(kit.wedge(spec.hpcRn[5]), [p.x, p.y - lean * (p.z - spec.hpcRz[5]), p.z]);
+  body = max(unionRound(b, hub, hpc.rFil[5]), r - (spec.hpcTip(p.z) - 0.7));
+  return max(body, max(side, max(kit.slab(hpc.rZ0[5], hpc.rZ1[5]), hubR - hpc.platform - r)));
+}
+hpc_disc_0(q) { return kit.disc2(q - [0, spec.hpcRz[0]], 86, 13.5, 24, hpc.dA[0], hpc.dB[0], hpc.dR[0], -hpc.dW[0], hpc.dW[0]); }
+hpc_ringUnder_0() {
+  r = kit.rad();
+  hubR = spec.hpcHub(p.z);
+  return max(max(r - hubR + hpc.platform - 0.2, hubR - hpc.platform - 6 - r), kit.slab(hpc.rZ0[0], hpc.rZ1[0]));
+}
+hpc_drum_0() {
+  q = [kit.rad(), p.z];
+  j = max(0 - 1, 0);
+  body = unionRound(hpc_disc_0(q), hpc_ringUnder_0(), 3);
+  arm = kit.wall2(q, hpc.armA[0], hpc.armB[0], hpc.armH[0]);
+  prev = kit.wall2(q, hpc.armA[j], hpc.armB[j], hpc.armH[j]);
+  nose = min(kit.wall2(q, [160, 1306], [97, 1222], 4.4), kit.wall2(q, [92, 1230], [92, 1140], 5.2));
+  tail = kit.wall2(q, [277, 1796], [196, 1872], 3.6);
+  more = 0 == 0 ? nose : (0 == 5 ? min(prev, tail) : prev);
+  fins = kit.teeth3(q, hpc.finR[0], hpc.finH[0], hpc.finZ[0], hpc.finP[0]);
+  return max(min(unionRound(body, min(arm, more), 5), fins), max(kit.slab(hpc.cut[0], hpc.cut[0 + 1]), kit.wedge(hpc.drumN)));
+}
+hpc_disc_1(q) { return kit.disc2(q - [0, spec.hpcRz[1]], 86, 13.5, 24, hpc.dA[1], hpc.dB[1], hpc.dR[1], -hpc.dW[1], hpc.dW[1]); }
+hpc_ringUnder_1() {
+  r = kit.rad();
+  hubR = spec.hpcHub(p.z);
+  return max(max(r - hubR + hpc.platform - 0.2, hubR - hpc.platform - 6 - r), kit.slab(hpc.rZ0[1], hpc.rZ1[1]));
+}
+hpc_drum_1() {
+  q = [kit.rad(), p.z];
+  j = max(1 - 1, 0);
+  body = unionRound(hpc_disc_1(q), hpc_ringUnder_1(), 3);
+  arm = kit.wall2(q, hpc.armA[1], hpc.armB[1], hpc.armH[1]);
+  prev = kit.wall2(q, hpc.armA[j], hpc.armB[j], hpc.armH[j]);
+  nose = min(kit.wall2(q, [160, 1306], [97, 1222], 4.4), kit.wall2(q, [92, 1230], [92, 1140], 5.2));
+  tail = kit.wall2(q, [277, 1796], [196, 1872], 3.6);
+  more = 1 == 0 ? nose : (1 == 5 ? min(prev, tail) : prev);
+  fins = kit.teeth3(q, hpc.finR[1], hpc.finH[1], hpc.finZ[1], hpc.finP[1]);
+  return max(min(unionRound(body, min(arm, more), 5), fins), max(kit.slab(hpc.cut[1], hpc.cut[1 + 1]), kit.wedge(hpc.drumN)));
+}
+hpc_disc_2(q) { return kit.disc2(q - [0, spec.hpcRz[2]], 86, 13.5, 24, hpc.dA[2], hpc.dB[2], hpc.dR[2], -hpc.dW[2], hpc.dW[2]); }
+hpc_ringUnder_2() {
+  r = kit.rad();
+  hubR = spec.hpcHub(p.z);
+  return max(max(r - hubR + hpc.platform - 0.2, hubR - hpc.platform - 6 - r), kit.slab(hpc.rZ0[2], hpc.rZ1[2]));
+}
+hpc_drum_2() {
+  q = [kit.rad(), p.z];
+  j = max(2 - 1, 0);
+  body = unionRound(hpc_disc_2(q), hpc_ringUnder_2(), 3);
+  arm = kit.wall2(q, hpc.armA[2], hpc.armB[2], hpc.armH[2]);
+  prev = kit.wall2(q, hpc.armA[j], hpc.armB[j], hpc.armH[j]);
+  nose = min(kit.wall2(q, [160, 1306], [97, 1222], 4.4), kit.wall2(q, [92, 1230], [92, 1140], 5.2));
+  tail = kit.wall2(q, [277, 1796], [196, 1872], 3.6);
+  more = 2 == 0 ? nose : (2 == 5 ? min(prev, tail) : prev);
+  fins = kit.teeth3(q, hpc.finR[2], hpc.finH[2], hpc.finZ[2], hpc.finP[2]);
+  return max(min(unionRound(body, min(arm, more), 5), fins), max(kit.slab(hpc.cut[2], hpc.cut[2 + 1]), kit.wedge(hpc.drumN)));
+}
+hpc_disc_3(q) { return kit.disc2(q - [0, spec.hpcRz[3]], 86, 13.5, 24, hpc.dA[3], hpc.dB[3], hpc.dR[3], -hpc.dW[3], hpc.dW[3]); }
+hpc_ringUnder_3() {
+  r = kit.rad();
+  hubR = spec.hpcHub(p.z);
+  return max(max(r - hubR + hpc.platform - 0.2, hubR - hpc.platform - 6 - r), kit.slab(hpc.rZ0[3], hpc.rZ1[3]));
+}
+hpc_drum_3() {
+  q = [kit.rad(), p.z];
+  j = max(3 - 1, 0);
+  body = unionRound(hpc_disc_3(q), hpc_ringUnder_3(), 3);
+  arm = kit.wall2(q, hpc.armA[3], hpc.armB[3], hpc.armH[3]);
+  prev = kit.wall2(q, hpc.armA[j], hpc.armB[j], hpc.armH[j]);
+  nose = min(kit.wall2(q, [160, 1306], [97, 1222], 4.4), kit.wall2(q, [92, 1230], [92, 1140], 5.2));
+  tail = kit.wall2(q, [277, 1796], [196, 1872], 3.6);
+  more = 3 == 0 ? nose : (3 == 5 ? min(prev, tail) : prev);
+  fins = kit.teeth3(q, hpc.finR[3], hpc.finH[3], hpc.finZ[3], hpc.finP[3]);
+  return max(min(unionRound(body, min(arm, more), 5), fins), max(kit.slab(hpc.cut[3], hpc.cut[3 + 1]), kit.wedge(hpc.drumN)));
+}
+hpc_disc_4(q) { return kit.disc2(q - [0, spec.hpcRz[4]], 86, 13.5, 24, hpc.dA[4], hpc.dB[4], hpc.dR[4], -hpc.dW[4], hpc.dW[4]); }
+hpc_ringUnder_4() {
+  r = kit.rad();
+  hubR = spec.hpcHub(p.z);
+  return max(max(r - hubR + hpc.platform - 0.2, hubR - hpc.platform - 6 - r), kit.slab(hpc.rZ0[4], hpc.rZ1[4]));
+}
+hpc_drum_4() {
+  q = [kit.rad(), p.z];
+  j = max(4 - 1, 0);
+  body = unionRound(hpc_disc_4(q), hpc_ringUnder_4(), 3);
+  arm = kit.wall2(q, hpc.armA[4], hpc.armB[4], hpc.armH[4]);
+  prev = kit.wall2(q, hpc.armA[j], hpc.armB[j], hpc.armH[j]);
+  nose = min(kit.wall2(q, [160, 1306], [97, 1222], 4.4), kit.wall2(q, [92, 1230], [92, 1140], 5.2));
+  tail = kit.wall2(q, [277, 1796], [196, 1872], 3.6);
+  more = 4 == 0 ? nose : (4 == 5 ? min(prev, tail) : prev);
+  fins = kit.teeth3(q, hpc.finR[4], hpc.finH[4], hpc.finZ[4], hpc.finP[4]);
+  return max(min(unionRound(body, min(arm, more), 5), fins), max(kit.slab(hpc.cut[4], hpc.cut[4 + 1]), kit.wedge(hpc.drumN)));
+}
+hpc_disc_5(q) { return kit.disc2(q - [0, spec.hpcRz[5]], 86, 13.5, 24, hpc.dA[5], hpc.dB[5], hpc.dR[5], -hpc.dW[5], hpc.dW[5]); }
+hpc_ringUnder_5() {
+  r = kit.rad();
+  hubR = spec.hpcHub(p.z);
+  return max(max(r - hubR + hpc.platform - 0.2, hubR - hpc.platform - 6 - r), kit.slab(hpc.rZ0[5], hpc.rZ1[5]));
+}
+hpc_drum_5() {
+  q = [kit.rad(), p.z];
+  j = max(5 - 1, 0);
+  body = unionRound(hpc_disc_5(q), hpc_ringUnder_5(), 3);
+  arm = kit.wall2(q, hpc.armA[5], hpc.armB[5], hpc.armH[5]);
+  prev = kit.wall2(q, hpc.armA[j], hpc.armB[j], hpc.armH[j]);
+  nose = min(kit.wall2(q, [160, 1306], [97, 1222], 4.4), kit.wall2(q, [92, 1230], [92, 1140], 5.2));
+  tail = kit.wall2(q, [277, 1796], [196, 1872], 3.6);
+  more = 5 == 0 ? nose : (5 == 5 ? min(prev, tail) : prev);
+  fins = kit.teeth3(q, hpc.finR[5], hpc.finH[5], hpc.finZ[5], hpc.finP[5]);
+  return max(min(unionRound(body, min(arm, more), 5), fins), max(kit.slab(hpc.cut[5], hpc.cut[5 + 1]), kit.wedge(hpc.drumN)));
+}
+
+s_hpc_r1_blade = ring(hpc_rotorBlade_0(), 37, turnHP + 0.0000, tan(radians(hpc.rHub[0].x)), spec.hpcRz[0], zone(210, 366, 1277, 1359));
+s_hpc_r1_blade.color = [0.62,0.61,0.59];
+s_hpc_r2_blade = ring(hpc_rotorBlade_1(), 47, turnHP + 0.0000, tan(radians(hpc.rHub[1].x)), spec.hpcRz[1], zone(235, 366, 1401, 1471));
+s_hpc_r2_blade.color = [0.62,0.61,0.59];
+s_hpc_r3_blade = ring(hpc_rotorBlade_2(), 57, turnHP + 0.0000, tan(radians(hpc.rHub[2].x)), spec.hpcRz[2], zone(250, 366, 1496, 1558));
+s_hpc_r3_blade.color = [0.62,0.61,0.59];
+s_hpc_r4_blade = ring(hpc_rotorBlade_3(), 65, turnHP + 0.0000, tan(radians(hpc.rHub[3].x)), spec.hpcRz[3], zone(262, 366, 1575.5, 1632.5));
+s_hpc_r4_blade.color = [0.66,0.62,0.55];
+s_hpc_r5_blade = ring(hpc_rotorBlade_4(), 73, turnHP + 0.0000, tan(radians(hpc.rHub[4].x)), spec.hpcRz[4], zone(268, 366, 1645, 1699));
+s_hpc_r5_blade.color = [0.66,0.62,0.55];
+s_hpc_r6_blade = ring(hpc_rotorBlade_5(), 79, turnHP + 0.0000, tan(radians(hpc.rHub[5].x)), spec.hpcRz[5], zone(272, 366, 1707, 1759));
+s_hpc_r6_blade.color = [0.66,0.62,0.55];
+s_hpc_d1_drum = ring(hpc_drum_0(), 40, turnHP + 0.0000, 0, 0, zone(74, 305, 1124, 1410));
+s_hpc_d1_drum.color = [0.62,0.61,0.59];
+s_hpc_d2_drum = ring(hpc_drum_1(), 40, turnHP + 0.0000, 0, 0, zone(74, 305, 1398, 1506));
+s_hpc_d2_drum.color = [0.62,0.61,0.59];
+s_hpc_d3_drum = ring(hpc_drum_2(), 40, turnHP + 0.0000, 0, 0, zone(74, 305, 1494, 1587));
+s_hpc_d3_drum.color = [0.62,0.61,0.59];
+s_hpc_d4_drum = ring(hpc_drum_3(), 40, turnHP + 0.0000, 0, 0, zone(74, 305, 1575, 1657));
+s_hpc_d4_drum.color = [0.66,0.62,0.55];
+s_hpc_d5_drum = ring(hpc_drum_4(), 40, turnHP + 0.0000, 0, 0, zone(74, 305, 1645, 1720));
+s_hpc_d5_drum.color = [0.66,0.62,0.55];
+s_hpc_d6_drum = ring(hpc_drum_5(), 40, turnHP + 0.0000, 0, 0, zone(74, 305, 1708, 1818));
+s_hpc_d6_drum.color = [0.66,0.62,0.55];
+s_hpc_rear_shaft = ring(hpc.rearShaft(), 40, turnHP + 0.0000, 0, 0, zone(170, 292, 1804, 2254));
+s_hpc_rear_shaft.color = [0.66,0.62,0.55];
+rotor = min(min(min(min(min(min(min(min(min(min(min(min(s_hpc_r1_blade, s_hpc_r2_blade), s_hpc_r3_blade), s_hpc_r4_blade), s_hpc_r5_blade), s_hpc_r6_blade), s_hpc_d1_drum), s_hpc_d2_drum), s_hpc_d3_drum), s_hpc_d4_drum), s_hpc_d5_drum), s_hpc_d6_drum), s_hpc_rear_shaft);
+// the engine axis lies across the view, module centred
+return remap(rotor, [p.z, -p.y, p.x + 1650]);

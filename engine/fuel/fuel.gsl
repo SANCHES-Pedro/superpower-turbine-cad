@@ -1,0 +1,97 @@
+// fuel: 16 nozzle bodies on the combustor cone, three ring manifolds (gas main, gas pilot, liquid), hoses between them.
+import "kit";
+import "casing";
+
+// ---------------------------------------------------------------- nozzle body, in the nozzle frame (z outward and forward at 45 degrees)
+place(d) { return d; }
+nozzleBody() {
+  n = casing.nozzleFrame();
+  return remap(() {
+    r = length(p.xy);
+    plate = max(boxCentered([0, 0, 20], [92, 92, 14], intersectRound(4)), r - 58);
+    neck = coneCapped([0, 0, 26], [0, 0, 44], 34, 27) - 1;
+    barrel2 = cylinderCapped([0, 0, 40], [0, 0, 96], 27, intersectRound(2));
+    ribs = min(cylinderCapped([0, 0, 52], [0, 0, 56], 30, intersectRound(1)), cylinderCapped([0, 0, 64], [0, 0, 68], 30, intersectRound(1)));
+    hexA = max(max(abs(p.y), 0.5 * abs(p.y) + 0.8660254 * abs(p.x)) - 30, abs(p.z - 105) - 10);
+    head = cylinderCapped([0, 0, 114], [0, 0, 172], 37, intersectRound(4));
+    groove = min(max(abs(p.z - 128) - 1.5, 35.4 - r), max(abs(p.z - 158) - 1.5, 35.4 - r));
+    cap = cylinderCapped([0, 0, 170], [0, 0, 181], 31, intersectRound(2));
+    portA = min(cylinderCapped([0, 0, 84], [56, 0, 84], 12.5, intersectRound(1)), cylinderCapped([40, 0, 84], [44, 0, 84], 16, intersectRound(1)));
+    portB = cylinderCapped([0, 22, 143], [30, 46, 143], 13, intersectRound(1));
+    portC = cylinderCapped([0, -22, 143], [30, -46, 143], 11, intersectRound(1));
+    main = unionRound(min(min(plate, neck), min(barrel2, ribs)), min(hexA, max(head, -groove)), 3);
+    return min(unionRound(main, min(portA, min(portB, portC)), 4), cap);
+  }(), n);
+}
+nozzleScrews() {
+  n = casing.nozzleFrame();
+  return remap(() {
+    q = [abs(p.x) - 32, abs(p.y) - 32, p.z - 27];
+    a = atan(p.y, p.x);
+    r = length(p.xy);
+    s = domain.repeatCentered(a, pi / 3);
+    cap = kit.boltHead([r * cos(s) - 23, r * sin(s), p.z - 181], 7);
+    return min(kit.boltHead(q, 13), cap);
+  }(), n);
+}
+// ignition / position sensor plug on the end of each nozzle
+nozzlePlug() {
+  n = casing.nozzleFrame();
+  return remap(() {
+    a = cylinderCapped([0, 0, 178], [0, 0, 204], 11, intersectRound(1));
+    b = cylinderCapped([0, 0, 200], [0, 0, 226], 14.5, intersectRound(2));
+    k = max(abs(domain.repeatCentered(atan(p.y, p.x), pi / 10)) * length(p.xy) - 0.9, length(p.xy) - 15.4);
+    return min(a, min(b, max(k, abs(p.z - 212) - 9)));
+  }(), n);
+}
+// global point of nozzle-frame coordinates
+fromNozzle(q) {
+  s = 0.70710678;
+  return [495 + (q.x + q.z) * s, q.y, 1798 + (q.x - q.z) * s];
+}
+
+// ---------------------------------------------------------------- ring manifolds: [ring radius, axial position, tube radius, boss height]
+mR = [694, 694, 652];
+mZ = [1932, 1992, 2030];
+mT = [23, 20, 13];
+manifold(k) {
+  c = length([length(p.xy) - mR[k], p.z - mZ[k]]);
+  tube = max(c - mT[k], mT[k] - 2.2 - c);
+  boss = cylinderCapped([mR[k] + mT[k] * 0.6, 0, mZ[k]], [mR[k] + mT[k] + 16, 0, mZ[k]], mT[k] * 0.62, intersectRound(1));
+  weld = max(length([length([p.y, p.z - mZ[k]]) - mT[k] * 0.64, c - mT[k]]) - 1.8, 0 - p.x);
+  joint = max(max(c - mT[k] - 1.6, mT[k] - 1 - c), abs(p.y - 60) - 2.2);
+  return max(min(min(tube, max(boss, mT[k] - 2.2 - c)), min(weld, joint)), kit.wedge(16));
+}
+// bracket that holds the three rings off the combustor barrel (8 of them)
+manifoldBracket() {
+  leg = max(max(abs(p.y) - 2.5, abs(p.z - 1975) - mix(74, 44, clamp((p.x - 560) / 130, 0, 1))), max(556 - p.x, p.x - 690));
+  win = max(length(max([abs(p.x - 612) - 22, abs(p.z - 1975) - 26], 0)) - 9, abs(p.y) - 9);
+  foot = boxCentered([558.5, 0, 1975], [5, 58, 150], intersectRound(1.5));
+  u = min(length([p.x - mR[0], p.z - mZ[0]]) - mT[0] - 5, min(length([p.x - mR[1], p.z - mZ[1]]) - mT[1] - 5, length([p.x - mR[2], p.z - mZ[2]]) - mT[2] - 4.5));
+  cut = min(length([length(p.xy) - mR[0], p.z - mZ[0]]) - mT[0], min(length([length(p.xy) - mR[1], p.z - mZ[1]]) - mT[1], length([length(p.xy) - mR[2], p.z - mZ[2]]) - mT[2]));
+  saddles = max(u, abs(p.y) - 11);
+  screws = min(kit.boltHead([p.y - 20, p.z - 1915, p.x - 561], 9), min(kit.boltHead([p.y + 20, p.z - 1915, p.x - 561], 9), min(kit.boltHead([p.y - 20, p.z - 2035, p.x - 561], 9), kit.boltHead([p.y + 20, p.z - 2035, p.x - 561], 9))));
+  return min(max(min(unionRound(max(leg, -win), foot, 4), saddles), -cut), screws);
+}
+
+// ---------------------------------------------------------------- hoses. v = 0 or 1 gives two slightly different runs
+hosePtsA = [[618, 48, 1720], [668, 78, 1716], [762, 66, 1740], [806, 40, 1830], [806, 6, 1932], [738, 0, 1932]];
+hosePtsB = [[618, 48, 1720], [660, 86, 1704], [770, 62, 1728], [797, 26, 1846], [793, 2, 1932], [738, 0, 1932]];
+hosePtsC = [[618, -48, 1720], [670, -82, 1706], [772, -78, 1756], [792, -44, 1890], [790, -4, 1992], [734, 0, 1992]];
+hosePtsD = [[618, -48, 1720], [664, -74, 1716], [758, -84, 1772], [806, -54, 1900], [801, -6, 1992], [734, 0, 1992]];
+hosePtsE = [[594, 0, 1778], [640, 0, 1818], [668, -26, 1846], [726, -40, 1900], [752, -30, 2010], [746, -2, 2030], [688, 0, 2030]];
+mainHose(v) {
+  d = v == 0 ? kit.tubeAxis(hosePtsA, 6, 30) : kit.tubeAxis(hosePtsB, 6, 30);
+  return d - 10.5;
+}
+pilotHose(v) {
+  d = v == 0 ? kit.tubeAxis(hosePtsC, 6, 30) : kit.tubeAxis(hosePtsD, 6, 30);
+  return d - 9;
+}
+liquidTube() { return kit.tubeAxis(hosePtsE, 7, 17) - 5.5; }
+hoseNuts() {
+  a = min(kit.tubeNut([720, 0, 1932], [760, 0, 1932], 26, 32), kit.tubeNut([606, 40, 1722], [624, 52, 1719], 24, 32));
+  b = min(kit.tubeNut([716, 0, 1992], [760, 0, 1992], 24, 28), kit.tubeNut([606, -40, 1722], [624, -52, 1719], 22, 28));
+  c = min(kit.tubeNut([668, 0, 2030], [700, 0, 2030], 20, 18), kit.tubeNut([590, 0, 1774], [610, 0, 1792], 18, 18));
+  return min(a, min(b, c));
+}

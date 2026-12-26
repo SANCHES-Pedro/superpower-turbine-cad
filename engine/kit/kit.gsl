@@ -1,0 +1,128 @@
+// kit: small shapes and field tools shared by every module.
+// A "sector" is one of n equal slices about the engine axis, centred on the +X axis; the rest are copies.
+
+sq(x) { return x * x; }
+
+// ---------------------------------------------------------------- smooth wall lines
+// kneeRamp: 0 before x = -w, x after x = w, a parabola between
+kneeRamp(x, w) {
+  q = clamp(x + w, 0, 2 * w);
+  return q * q / (4 * w) + max(x - w, 0);
+}
+slopeAt(pts, i) { return (pts[i + 1].y - pts[i].y) / (pts[i + 1].x - pts[i].x); }
+// radius at axial position z of a line through n points [z, r], its corners rounded over +-w
+wall(z, pts, n, w) {
+  first = pts[0].y + slopeAt(pts, 0) * (z - pts[0].x);
+  return reduce(first, (acc, i) {
+    return acc + (slopeAt(pts, i + 1) - slopeAt(pts, i)) * kneeRamp(z - pts[i + 1].x, w);
+  }, list(n - 2));
+}
+
+// ---------------------------------------------------------------- sectors and cuts
+wedge(n) { a = pi / n; return abs(p.y) * cos(a) - p.x * sin(a); }
+slab(z0, z1) { return abs(p.z - 0.5 * (z0 + z1)) - 0.5 * (z1 - z0); }
+rad() { return length(p.xy); }
+// the removable part of the cutaway: 135 degrees, from the top round the near side to 45 degrees below the middle
+door() { return max(p.x, 0.70710678 * (p.x - p.y)); }
+
+// ---------------------------------------------------------------- turned solids: points are [r, z], counterclockwise
+turned(points) { return remap(profileXY(points), [length(p.xy), p.z, 0]); }
+turnedF(points, corners) { return remap(profileXY(points, everyCurve(points), corners), [length(p.xy), p.z, 0]); }
+everyCurve(points) { return map((q) { return 0; }, points); }
+// ring with rectangular section and rounded edges
+band(r0, r1, z0, z1, rnd) {
+  q = [abs(length(p.xy) - 0.5 * (r0 + r1)) - 0.5 * (r1 - r0) + rnd, abs(p.z - 0.5 * (z0 + z1)) - 0.5 * (z1 - z0) + rnd];
+  return length(max(q, 0)) + min(max(q.x, q.y), 0) - rnd;
+}
+
+// ---------------------------------------------------------------- tubes along points in space
+towards(a, b, d) { return a + normalize(b - a) * d; }
+tubeAxis(pts, n, bend) {
+  legs = reduce(nothing, (acc, i) {
+    a = pts[i];
+    b = pts[i + 1];
+    aa = i == 0 ? a : towards(a, b, bend);
+    bb = i == n - 2 ? b : towards(b, a, bend);
+    return min(acc, lineSegment(aa, bb));
+  }, list(n - 1));
+  bends = reduce(nothing, (acc, i) {
+    return min(acc, bezierQuadRound(towards(pts[i + 1], pts[i], bend), pts[i + 1], towards(pts[i + 1], pts[i + 2], bend)));
+  }, list(n - 2));
+  return min(legs, bends);
+}
+
+// ---------------------------------------------------------------- discs, thin walls and seal teeth, all in the [r, z] section
+// points of a disc section [r, z - zc]: bore, web, rim
+discPts(rb, cw, ch, w1, w2, rr, rw0, rw1) {
+  return [[rb, -cw], [rb + ch, -cw], [rb + ch + 20, -w1], [rr - 30, -w2], [rr - 12, rw0], [rr, rw0], [rr, rw1], [rr - 12, rw1], [rr - 30, w2], [rb + ch + 20, w1], [rb + ch, cw], [rb, cw]];
+}
+discSharp = [2, 3, 14, 16, 2, 0, 0, 2, 16, 14, 3, 2];
+disc2(q, rb, cw, ch, w1, w2, rr, rw0, rw1) {
+  pts = discPts(rb, cw, ch, w1, w2, rr, rw0, rw1);
+  return remap(profileXY(pts, everyCurve(pts), map((f) { return cornerFillet(f); }, discSharp)), [q.x, q.y, 0]);
+}
+// thin wall between two points of the section, half thickness h
+wall2(q, a, b, h) { return remap(lineSegment([a.x, a.y, 0], [b.x, b.y, 0]), [q.x, q.y, 0]) - h; }
+// knife-edge tooth standing on radius r0, height h
+tooth(q, r0, h, z) {
+  s = clamp((q.x - r0) / h, 0, 1);
+  return max(0.94 * (abs(q.y - z) - mix(2.2, 0.35, s)), abs(q.x - r0 - 0.5 * h) - 0.5 * h);
+}
+teeth3(q, r0, h, z, pitch) { return min(tooth(q, r0, h, z - pitch), min(tooth(q, r0, h, z), tooth(q, r0, h, z + pitch))); }
+
+// ---------------------------------------------------------------- bolts
+hexXY(q, af) { return max(abs(q.y), 0.5 * abs(q.y) + 0.8660254 * abs(q.x)) - 0.5 * af; }
+// bolt along z through a flange of thickness t: washer, head on the -z side, washer, nut and thread end on the +z side
+bolt(q, t, af) {
+  r = length(q.xy);
+  hex = hexXY(q, af);
+  k = 0.62 * af;
+  dome = 0.8660254 * (r - 0.53 * af) + 0.5 * (abs(q.z - 0.5 * t) - 0.5 * t - k - 0.4);
+  head = max(max(hex, dome), max(-q.z - k, q.z));
+  nut = max(max(hex, dome), max(q.z - t - k, t - q.z));
+  washers = max(r - 0.72 * af, abs(abs(q.z - 0.5 * t) - 0.5 * t - 0.7) - 0.9);
+  shank = max(r - 0.31 * af, abs(q.z - 0.5 * t) - 0.5 * t - k - 2.6);
+  return min(min(head, nut), min(washers, shank));
+}
+// bolt head only, seated on the plane z = 0, axis +z
+boltHead(q, af) {
+  r = length(q.xy);
+  k = 0.62 * af;
+  head = max(max(hexXY(q, af), 0.8660254 * (r - 0.53 * af) + 0.5 * (q.z - k - 0.2)), max(q.z - k, -q.z - 1));
+  washer = max(r - 0.74 * af, max(q.z - 1.6, -q.z - 1));
+  return min(head, washer);
+}
+// polyline [r, z] thickened by h on both sides, joints rounded
+stroke(q, pts, n, h) {
+  return reduce(nothing, (acc, i) {
+    a = pts[i];
+    b = pts[i + 1];
+    return min(acc, remap(lineSegment([a.x, a.y, 0], [b.x, b.y, 0]), [q.x, q.y, 0]));
+  }, list(n - 1)) - h;
+}
+rz() { return [length(p.xy), p.z]; }
+
+// ---------------------------------------------------------------- placing things round the engine
+// phi is the angle seen from the near side: 0 at mid height facing the viewer, +90 at the top. near side = -X
+atPhi(r, phi, z) { a = radians(phi); return [-r * cos(a), r * sin(a), z]; }
+// local coordinates on a mounting point: x outward, y round the engine (downward on the near side), z aft
+onPhi(r, phi, z) {
+  a = radians(phi);
+  c = atPhi(r, phi, z);
+  d = p - c;
+  return [-d.x * cos(a) + d.y * sin(a), -d.x * sin(a) - d.y * cos(a), d.z];
+}
+// hexagon coupling nut on a tube end: axis from a towards b, length len, across flats af
+tubeNut(a, b, len, af) {
+  k = normalize(b - a);
+  up = abs(k.z) > 0.8 ? [1, 0, 0] : [0, 0, 1];
+  u = normalize(cross(k, up));
+  v = cross(k, u);
+  d = p - a;
+  h = dot(d, k);
+  x = dot(d, u);
+  y = dot(d, v);
+  hex = max(max(abs(y), 0.5 * abs(y) + 0.8660254 * abs(x)) - 0.5 * af, 0.8660254 * (length([x, y]) - 0.535 * af) + 0.5 * (abs(h - 0.5 * len) - 0.5 * len));
+  collar2 = max(length([x, y]) - 0.42 * af, abs(h - 0.5 * len) - 0.5 * len - 0.22 * af);
+  return min(max(hex, abs(h - 0.5 * len) - 0.5 * len), collar2);
+}

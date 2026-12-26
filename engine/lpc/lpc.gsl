@@ -1,0 +1,167 @@
+// lpc: low-pressure compressor. 1 row of variable inlet vanes, 4 rotor stages, 4 stator rows, drum, inlet cone.
+import "kit";
+import "spec";
+import "airfoil";
+
+// ---------------------------------------------------------------- rotor blades: hub, middle and tip sections
+rH = [371, 396, 412, 425];
+rT = [575, 569, 562, 552];
+rHub = [[-42, 104, -0.075, 0.095], [-40, 88, -0.080, 0.095], [-40, 78, -0.080, 0.095], [-40, 70, -0.080, 0.095]];
+rMid = [[-52, 110, -0.045, 0.060], [-50, 92, -0.050, 0.062], [-49, 80, -0.052, 0.064], [-48, 71, -0.054, 0.066]];
+rTip = [[-61, 118, -0.022, 0.034], [-59, 98, -0.026, 0.038], [-58, 84, -0.028, 0.040], [-57, 74, -0.030, 0.042]];
+rStk = [[12, 0], [6, 0], [4, 0], [3, 0]];
+rEdge = [0.85, 0.75, 0.68, 0.62];
+rZ0 = [156, 342, 510, 664];
+rZ1 = [254, 428, 586, 732];
+platform = 12;      // thickness of the ring the blades stand on
+
+// one blade with its slice of the ring; the slice runs parallel to the blade root
+rotorBlade(i) {
+  r = kit.rad();
+  hubR = spec.lpcHub(p.z);
+  b = airfoil.solid(spec.lpcRz[i], rH[i], rT[i], rHub[i], rMid[i], rTip[i], rStk[i], rEdge[i]);
+  hub = max(r - hubR, hubR - platform - r);
+  lean = tan(radians(rHub[i].x));
+  side = remap(kit.wedge(spec.lpcRn[i]), [p.x, p.y - lean * (p.z - spec.lpcRz[i]), p.z]);
+  body = max(unionRound(b, hub, 6), r - (spec.lpcTip(p.z) - 1.3));
+  return max(body, max(side, max(kit.slab(rZ0[i], rZ1[i]), hubR - platform - r)));
+}
+
+// ---------------------------------------------------------------- stator vanes
+sH = [385, 403, 420, 431];
+sT = [572, 566, 557, 544];
+sHub = [[28, 72, 0.105, 0.090], [28, 60, 0.105, 0.090], [28, 54, 0.105, 0.090], [23, 60, 0.125, 0.092]];
+sMid = [[25, 74, 0.088, 0.085], [25, 62, 0.088, 0.085], [25, 55, 0.088, 0.085], [20, 61, 0.110, 0.088]];
+sTip = [[28, 78, 0.088, 0.080], [28, 65, 0.088, 0.080], [28, 57, 0.088, 0.080], [23, 63, 0.110, 0.082]];
+sZ0 = [262, 435, 594, 740];
+sZ1 = [336, 503, 656, 812];
+// one vane with its slice of outer band and inner shroud; the band has two feet that hook into the case
+statorVane(i) {
+  r = kit.rad();
+  hubR = spec.lpcHub(p.z);
+  tipR = spec.lpcTip(p.z);
+  b = airfoil.solid(spec.lpcSz[i], sH[i], sT[i], sHub[i], sMid[i], sTip[i], [0, 0], 0.7);
+  outer = max(tipR - r, r - tipR - 6);
+  inner = max(r - hubR, hubR - 7 - r);
+  gas = unionRound(unionRound(b, outer, 4.5), inner, 4.5);
+  body = max(gas, max(r - tipR - 6, hubR - 7 - r));
+  z0 = sZ0[i];
+  z1 = sZ1[i];
+  feet = min(kit.band(sT[i] + 2, sT[i] + 16, z0, z0 + 7, 0.6), kit.band(sT[i] - 1, sT[i] + 14, z1 - 7, z1, 0.6));
+  lugs = min(kit.band(sH[i] - 17, sH[i] - 4, z0 + 5, z0 + 10, 0.6), kit.band(sH[i] - 17, sH[i] - 4, z1 - 10, z1 - 5, 0.6));
+  land = kit.band(sH[i] - 22, sH[i] - 16, z0 + 5, z1 - 5, 0.6);
+  return max(min(max(body, kit.slab(z0, z1)), min(feet, min(lugs, land))), kit.wedge(spec.lpcSn[i]));
+}
+
+// ---------------------------------------------------------------- variable inlet guide vane: aerofoil, two buttons, spindle, lever
+// swing turns the vane and its lever about the spindle, in degrees
+vigv(swing) {
+  q = p - [0, 0, spec.vigvZ];
+  a = radians(swing);
+  t = [q.x, cos(a) * q.y - sin(a) * q.z, sin(a) * q.y + cos(a) * q.z + spec.vigvZ];
+  vane = remap(() {
+    r = kit.rad();
+    b = airfoil.solid(spec.vigvZ + 6, 366, 581, [6, 74, 0.035, 0.115], [6, 80, 0.035, 0.105], [6, 88, 0.035, 0.095], [0, 0], 0.8);
+    core = max(b, max(spec.lpcHub(p.z) + 0.8 - r, r - spec.lpcTip(p.z) + 0.8));
+    buttons = min(cylinderCapped([360, 0, spec.vigvZ], [369.5, 0, spec.vigvZ], 17), cylinderCapped([578, 0, spec.vigvZ], [588, 0, spec.vigvZ], 19));
+    pin = min(cylinderCapped([586, 0, spec.vigvZ], [676, 0, spec.vigvZ], 9.5), cylinderCapped([342, 0, spec.vigvZ], [361, 0, spec.vigvZ], 8));
+    return min(unionRound(core, buttons, 3), pin);
+  }(), t);
+  return vane;
+}
+// lever arm from the spindle to the unison ring, with its nut and end pin
+vigvLever(swing) {
+  q = p - [0, 0, spec.vigvZ];
+  a = radians(swing);
+  t = [q.x, cos(a) * q.y - sin(a) * q.z, sin(a) * q.y + cos(a) * q.z];
+  return remap(() {
+    flat = max(abs(p.x - 662) - 2.6, lineSegment([p.x, 0, 0], [p.x, 0, 34]) - mix(13, 8.5, clamp(p.z / 34, 0, 1)));
+    boss = cylinderCapped([656, 0, 0], [668, 0, 0], 13);
+    nut = max(abs(p.x - 672) - 4.5, max(abs(p.y), 0.5 * abs(p.y) + 0.8660254 * abs(p.z)) - 9);
+    stud = cylinderCapped([660, 0, 0], [681, 0, 0], 5);
+    pin = min(cylinderCapped([648, 0, 34], [668, 0, 34], 4.5), cylinderCapped([664.5, 0, 34], [668.5, 0, 34], 7.5));
+    return min(min(unionRound(flat, boss, 2), nut), min(stud, pin));
+  }(), t);
+}
+
+// ---------------------------------------------------------------- drum: four discs joined by arms with labyrinth teeth
+drumN = 48;
+drum() {
+  r = kit.rad();
+  q = [r, p.z];
+  d1 = kit.disc2(q - [0, 205], 118, 27, 34, 7.5, 5.5, 361, -49, 49);
+  d2 = kit.disc2(q - [0, 385], 118, 23, 30, 6.5, 5.0, 384, -43, 43);
+  d3 = kit.disc2(q - [0, 548], 118, 21, 28, 6.0, 4.6, 400, -38, 38);
+  d4 = kit.disc2(q - [0, 698], 118, 24, 32, 6.5, 5.0, 414, -34, 34);
+  discs = min(min(d1, d2), min(d3, d4));
+  // rings under the blade platforms follow the hub line
+  hubR = spec.lpcHub(p.z);
+  under = max(max(r - hubR + platform - 0.3, hubR - platform - 9 - r), min(min(kit.slab(156, 254), kit.slab(342, 428)), min(kit.slab(510, 586), kit.slab(664, 732))));
+  arms = min(kit.wall2(q, [352, 250], [355, 346], 3.2), min(kit.wall2(q, [372, 424], [375, 514], 3.0), kit.wall2(q, [389, 582], [392, 668], 2.8)));
+  fins = min(kit.teeth3(q, 355.5, 7.5, 300, 16), min(kit.teeth3(q, 375, 7.5, 470, 14), kit.teeth3(q, 392, 7.0, 625, 13)));
+  front = min(kit.wall2(q, [236, 190], [84, 124], 5), kit.wall2(q, [75, 128], [75, 66], 8.6));
+  rear = min(kit.wall2(q, [262, 712], [96, 838], 5), kit.wall2(q, [88, 832], [88, 924], 6));
+  joint = kit.band(326, 354, 296, 309, 1);          // bolted flange between the first two discs
+  joint2 = kit.band(346, 374, 466, 479, 1);
+  shell2 = unionRound(unionRound(discs, under, 5), min(arms, min(front, rear)), 9);
+  holes = min(length([p.x - 339, p.y]) - 5.2, length([p.x - 359, p.y]) - 5.2);
+  body = min(max(min(shell2, min(unionRound(shell2, joint, 4), unionRound(shell2, joint2, 4))), -max(holes, kit.slab(280, 490))), fins);
+  return max(body, kit.wedge(drumN));
+}
+drumBolts() {
+  a = kit.bolt([p.x - 339, p.y, p.z - 296], 13, 8);
+  b = kit.bolt([p.x - 359, p.y, p.z - 466], 13, 8);
+  return min(a, b);
+}
+// ---------------------------------------------------------------- fixed parts ahead of the drum
+// inlet cone: spun dome, bolted ring, centre cap
+coneN = 24;
+inletCone() {
+  r = kit.rad();
+  z = p.z;
+  dome = remap(ellipseXY([22, 0], [196, 352]), [z, r, 0]);
+  skin = max(max(dome, -(dome + 5)), z - 24);
+  cyl = max(max(r - spec.lpcHub(z), spec.lpcHub(z) - 9 - r), kit.slab(23.5, 40));
+    body = min(skin, cyl);
+  return max(body, kit.wedge(coneN));
+}
+// ring that carries the inner ends of the inlet vanes
+vigvHubRing() {
+  r = kit.rad();
+  z = p.z;
+  hubR = spec.lpcHub(z);
+  ring = max(max(r - hubR, hubR - 9 - r), kit.slab(40.2, 138));
+  rib = max(max(r - hubR + 5, hubR - 34 - r), min(kit.slab(52, 57), kit.slab(93, 98)));
+  seat = length(p.yz - [0, spec.vigvZ]);
+  boss = max(seat - 13, max(r - hubR + 5, 338 - r));
+  return max(max(min(ring, min(rib, boss)), -max(seat - 8.4, 330 - r)), kit.wedge(spec.vigvN));
+}
+inletRing() {
+  r = kit.rad();
+  dome = remap(ellipseXY([22, 0], [196, 352]), [p.z, r, 0]);
+  strap = max(max(dome - 2.2, -dome - 0.5), abs(r - 300) - 13);
+  cap = max(max(dome - 3.2, -dome - 0.5), r - 58);
+  nose = max(remap(ellipseXY([22, 0], [207, 363]), [p.z, r, 0]), r - 22);
+  return max(min(strap, min(cap, max(nose, -dome))), kit.wedge(coneN));
+}
+inletBolts() {
+  // screws set square to the dome on two circles
+  a = screwAt(300, 0);
+  b = screwAt(44, 0);
+  return min(a, b);
+}
+domeZ(r) { return 22 - 196 * sqrt(max(1 - kit.sq(r / 352), 0)); }
+screwAt(r0, off) {
+  z0 = domeZ(r0);
+  nz = -(z0 - 22) / 38416;
+  nr = r0 / 123904;
+  nrm = normalize([nr, 0, -nz]);
+  c = [r0, 0, z0] + nrm * 2.2;
+  q = p - c;
+  h = dot(q, nrm);
+  s = sqrt(max(dot(q, q) - h * h, 0));
+  head = length(max([s - 5.2, abs(h - 1.0) - 1.4], 0)) - 1.0;
+  side = normalize(cross(nrm, [0, 1, 0]));
+  hex = max(abs(q.y), 0.5 * abs(q.y) + 0.8660254 * abs(dot(q, side))) - 2.3;
+  return max(max(head, -max(hex, 1.2 - h)), -h - 2.6);
+}

@@ -1,0 +1,40 @@
+// airfoil: one blade or vane standing on the +X axis, stacked along the radius.
+// Section coordinates: z is axial, t = r * angle runs round the engine.
+// A section is [stagger in degrees, chord, camber, thickness ratio] and is given at hub, middle and tip.
+//   camber line   n = 4 * camber * chord * x * (1 - x)      x = 0 leading edge, 1 trailing edge
+// For a rotor turning toward +angle:
+//   compressor rotor   stagger < 0, camber < 0      compressor stator   stagger > 0, camber > 0
+//   turbine rotor      stagger < 0, camber > 0      turbine stator      stagger > 0, camber < 0
+import "kit";
+
+// curve through three values at s = 0, 1/2, 1
+through3(a, b, c, s) { return a + s * ((-3 * a + 4 * b - c) + s * (2 * a - 4 * b + 2 * c)); }
+
+// NACA four-digit half thickness at chord fraction x
+halfThick(x, tau, chord) {
+  c = clamp(x, 0.0004, 1);
+  return 5 * tau * chord * (0.2969 * sqrt(c) - c * (0.1260 + c * (0.3516 - c * (0.2843 - 0.1036 * c))));
+}
+
+// [chordwise position, height above the camber line, half thickness, span fraction] at p
+// stack = [sweep in z, lean in t] at the tip, growing with the square of the span
+frame(zc, rH, rT, hubS, midS, tipS, stack, edge) {
+  r = length(p.xy);
+  s = clamp((r - rH) / (rT - rH), 0, 1);
+  sec = through3(hubS, midS, tipS, s);
+  a = radians(sec.x);
+  z = p.z - zc - stack.x * s * s;
+  t = r * atan(p.y, p.x) - stack.y * s * s;
+  c = z * cos(a) + t * sin(a);
+  n = t * cos(a) - z * sin(a);
+  x = c / sec.y + 0.5;
+  xc = clamp(x, 0, 1);
+  line = 4 * sec.z * sec.y * xc * (1 - xc);
+  tilt = 4 * sec.z * (1 - 2 * xc);
+  return [c, (n - line) / sqrt(1 + tilt * tilt), halfThick(x, sec.w, sec.y) + edge, (abs(x - 0.5) - 0.5) * sec.y];
+}
+// solid blade, endless along the radius
+solid(zc, rH, rT, hubS, midS, tipS, stack, edge) {
+  f = frame(zc, rH, rT, hubS, midS, tipS, stack, edge);
+  return 0.86 * (length([max(f.w, 0), f.y]) - f.z);
+}

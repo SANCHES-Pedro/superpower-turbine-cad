@@ -1,0 +1,176 @@
+// hotcase: turbine cases, shroud rings, turbine centre frame, exhaust frame, diffuser and collector.
+import "kit";
+import "spec";
+import "airfoil";
+import "turbine";
+import "casing";
+
+// ---------------------------------------------------------------- shroud ring over a turbine rotor: honeycomb land and two rails
+// j as in the turbine package
+shroudZ0 = [2300, 2476, 2590, 3125, 3266, 3418];
+shroudZ1 = [2364, 2528, 2646, 3182, 3327, 3482];
+shroudRing(j) {
+  r = kit.rad();
+  z = p.z;
+  z0 = shroudZ0[j];
+  z1 = shroudZ1[j];
+  tipR = turbine.tipWall(j, z);
+  gap = j == 0 ? 0.3 : 5.4;
+  back = max(casing.layer(tipR, gap + 5, gap + 10), kit.slab(z0, z1));
+  ra = turbine.tipWall(j, z0 + 8);
+  rb = turbine.tipWall(j, z1 - 8);
+  rails = min(kit.band(ra + gap + 6, ra + gap + 24, z0 + 6, z0 + 11, 0.6), kit.band(rb + gap + 6, rb + gap + 24, z1 - 11, z1 - 6, 0.6));
+  return max(unionRound(back, rails, 2), kit.wedge(64));
+}
+// honeycomb that the seal teeth or blade tips rub into, cells 6 mm across
+honeycomb(j) {
+  r = kit.rad();
+  z = p.z;
+  z0 = shroudZ0[j];
+  z1 = shroudZ1[j];
+  tipR = turbine.tipWall(j, z);
+  gap = j == 0 ? 0.3 : 5.4;
+  s = r * atan(p.y, p.x);
+  a = abs(domain.repeatCentered(s, 6.0));
+  b = abs(domain.repeatCentered(z, 10.4));
+  c = abs(domain.repeatCentered(s + 3.0, 6.0));
+  d = abs(domain.repeatCentered(z + 5.2, 10.4));
+  cell = min(max(a, 0.5 * a + 0.8660254 * b), max(c, 0.5 * c + 0.8660254 * d));
+  wallD = 2.55 - cell;
+  comb = max(casing.layer(tipR, gap, gap + 5), kit.slab(z0 + 1, z1 - 1));
+  return max(max(comb, -max(-wallD, r - tipR - gap - 3.4)), kit.wedge(64));
+}
+
+// ---------------------------------------------------------------- case of the high- and low-pressure turbine (64 slices)
+hotLine = [[483.5, 2389], [483.5, 2453], [552.8, 2662], [552.8, 2975]];
+hotCase() {
+  q = kit.rz();
+  skin = kit.stroke(q, hotLine, 4, 3.4);
+  fA = kit.band(478, 512, 2389.2, 2402, 1.5);
+  fB = kit.band(545, 582, 2665, 2672, 1.2);
+  fC = max(kit.band(530, 582, 2740, 2769, 2), -kit.band(579, 590, 2753.6, 2755.4, 0.5));
+  fD = kit.band(536, 566, 2962, 2975, 1.5);
+  hooks = min(min(kit.stroke(q, [[481, 2410], [430, 2407]], 2, 2.6), kit.stroke(q, [[488, 2466], [447, 2470]], 2, 2.6)), min(kit.stroke(q, [[506, 2524], [462, 2534]], 2, 2.6), kit.stroke(q, [[526, 2590], [480, 2586]], 2, 2.6)));
+  hooksB = min(min(kit.stroke(q, [[492, 2476], [456, 2484]], 2, 2.2), kit.stroke(q, [[503, 2516], [463, 2520]], 2, 2.2)), min(kit.stroke(q, [[529, 2598], [486, 2598]], 2, 2.2), kit.stroke(q, [[544, 2642], [494, 2637]], 2, 2.2)));
+  slotsC = max(casing.twoHoles(64, 570, 8.5), kit.slab(2730, 2780));
+  return max(max(unionRound(min(skin, min(hooks, hooksB)), min(fA, min(fB, min(fC, fD))), 5), -slotsC), max(kit.slab(2389.2, 2975), kit.wedge(64)));
+}
+hotBolts() {
+  a = casing.twoBolts(64, 570, 2740, 29, 10);
+  b = casing.twoBolts(64, 503, 2376, 26, 8);
+  return max(a, 0 - p.x);
+}
+// high-pressure turbine support ring, hung from the barrel flange
+hptSupport() {
+  q = kit.rz();
+  a = min(kit.stroke(q, [[482, 2378], [452, 2350], [430, 2312]], 3, 2.8), kit.stroke(q, [[430, 2312], [420, 2308]], 2, 2.8));
+  b = kit.stroke(q, [[452, 2350], [426, 2356]], 2, 2.8);
+  c = min(kit.stroke(q, [[470, 2326], [436, 2280], [417, 2240]], 3, 2.6), kit.stroke(q, [[436, 2280], [417, 2290]], 2, 2.4));
+  hole = max(length([p.y, p.z - 2363]) - 7, 440 - p.x);
+  return max(max(min(a, min(b, c)), -hole), kit.wedge(64));
+}
+
+// ---------------------------------------------------------------- turbine centre frame: gas walls and 8 struts
+ductOuter() {
+  gas = max(casing.layer(spec.ductTip(p.z), 0, 4), kit.slab(2650, 3040));
+  q = kit.rz();
+  legs = min(kit.stroke(q, [[489, 2700], [553, 2706]], 2, 2.4), kit.stroke(q, [[522, 2910], [553, 2902]], 2, 2.4));
+  ribs = min(kit.band(486, 494, 2696, 2701, 0.6), kit.band(518, 528, 2908, 2913, 0.6));
+  return max(min(unionRound(gas, ribs, 3), legs), kit.wedge(64));
+}
+ductInner() {
+  gas = max(casing.layer(spec.ductHub(p.z), -4, 0), kit.slab(2650, 3040));
+  q = kit.rz();
+  cone = kit.stroke(q, [[338, 2690], [330, 2800], [372, 2846]], 3, 3);
+  rear = kit.stroke(q, [[462, 3036], [420, 3050], [250, 3040], [160, 3080]], 4, 3);
+  return max(min(gas, min(cone, rear)), kit.wedge(64));
+}
+ductStrut() {
+  r = kit.rad();
+  hubR = spec.ductHub(p.z);
+  tipR = spec.ductTip(p.z);
+  s = airfoil.solid(2800, 340, 510, [0, 176, 0, 0.21], [0, 172, 0, 0.21], [0, 170, 0, 0.21], [0, 0], 1.2);
+  walls = min(casing.layer(hubR, -2.5, 0.25), casing.layer(tipR, -0.25, 2.5));
+  return max(max(unionRound(s, walls, 10), s - 15), max(hubR - 2.5 - r, r - tipR - 2.5));
+}
+
+// ---------------------------------------------------------------- power-turbine case (64 slices)
+ptLine = [[552.8, 2975], [552.8, 3000], [650, 3120], [854, 3400]];
+ptCase() {
+  q = kit.rz();
+  skin = kit.stroke(q, ptLine, 4, 3.6);
+  fA = kit.band(536, 566, 2975.2, 2988, 1.5);
+  rim = max(kit.band(828, 858, 3400, 3481, 3), -kit.band(840, 870, 3412, 3469, 3));
+  fB = kit.band(806, 840, 3466, 3503, 1.5);
+  hooks = min(min(kit.stroke(q, [[592, 3047], [576, 3047]], 2, 3), kit.stroke(q, [[650, 3119], [621, 3119]], 2, 3)), min(min(kit.stroke(q, [[694, 3180], [660, 3188]], 2, 3), kit.stroke(q, [[752, 3258], [706, 3260]], 2, 3)), min(kit.stroke(q, [[802, 3328], [750, 3334]], 2, 3), kit.stroke(q, [[850, 3404], [792, 3411]], 2, 3))));
+  hooksB = min(min(kit.stroke(q, [[660, 3133], [640, 3133]], 2, 2.4), kit.stroke(q, [[690, 3176], [664, 3174]], 2, 2.4)), min(min(kit.stroke(q, [[760, 3270], [718, 3274]], 2, 2.4), kit.stroke(q, [[796, 3320], [748, 3319]], 2, 2.4)), min(kit.stroke(q, [[840, 3416], [804, 3426]], 2, 2.4), kit.stroke(q, [[838, 3470], [824, 3473]], 2, 2.4))));
+  return max(unionRound(min(skin, min(hooks, hooksB)), min(fA, min(rim, fB)), 6), max(kit.slab(2975.2, 3503), kit.wedge(64)));
+}
+// clamp blocks over the split flange, 80 round the case
+ptBlock() {
+  b = boxCentered([834, 0, 3503], [26, 30, 40], intersectRound(3));
+  lipA = max(length(p.xy) - 840.4, abs(p.z - 3503) - 18);
+  return max(b, -max(lipA, 0 - p.x));
+}
+ptBolts() { return max(kit.bolt([p.x - 829, p.y, p.z - 3483], 40, 15), 0 - p.x); }
+
+// ---------------------------------------------------------------- exhaust frame, sleeve and diffuser (32 slices)
+exTipLine = [[3484, 798], [3757, 806], [4062, 842], [4192, 926], [4340, 936]];
+exHubLine = [[3484, 482], [3560, 474], [3757, 440], [4060, 296], [4300, 172], [4400, 158]];
+exTip(z) { return kit.wall(z, exTipLine, 5, 40); }
+exHub(z) { return kit.wall(z, exHubLine, 6, 60); }
+exFrame() {
+  q = kit.rz();
+  skin = kit.stroke(q, [[814, 3510], [814, 3757]], 2, 3.4);
+  f = min(kit.band(806, 840, 3503.2, 3522, 1.5), kit.band(800, 861, 3746, 3757, 1.5));
+  gas = max(casing.layer(exTip(p.z), 0, 4), kit.slab(3486, 3757));
+  return max(min(unionRound(skin, f, 5), gas), max(kit.slab(3486, 3757), kit.wedge(32)));
+}
+exSleeve() {
+  q = kit.rz();
+  skin = kit.stroke(q, [[858.5, 3757], [858.5, 4062], [949, 4192], [949, 4334]], 4, 3);
+  gas = max(casing.layer(exTip(p.z), 0, 4), kit.slab(3757.2, 4340));
+  webs = min(kit.band(806, 858, 3757.2, 3764, 1), kit.band(932, 950, 4326, 4334, 1));
+  seam = min(kit.band(852, 863.5, 3752, 3768, 1), kit.band(944, 954, 4250, 4262, 1));
+  return max(min(unionRound(skin, min(webs, seam), 4), gas), max(kit.slab(3757.2, 4340), kit.wedge(32)));
+}
+exHubCone() {
+  gas = max(casing.layer(exHub(p.z), -4, 0), kit.slab(3486, 4400));
+  q = kit.rz();
+  tube = kit.stroke(q, [[154, 4396], [154, 5678]], 2, 4);
+  rings = min(kit.band(440, 472, 3552, 3560, 1), kit.band(420, 446, 3712, 3720, 1));
+  end = kit.band(150, 190, 5662, 5680, 1.5);
+  return max(min(unionRound(gas, rings, 5), min(tube, end)), kit.wedge(32));
+}
+exStrut() {
+  r = kit.rad();
+  hubR = exHub(p.z);
+  tipR = exTip(p.z);
+  s = airfoil.solid(3642, 455, 805, [0, 216, 0, 0.19], [0, 206, 0, 0.18], [0, 200, 0, 0.17], [0, 0], 1.4);
+  walls = min(casing.layer(hubR, -3, 0.25), casing.layer(tipR, -0.25, 3));
+  return max(max(unionRound(s, walls, 14), s - 20), max(hubR - 3 - r, r - tipR - 3));
+}
+
+// ---------------------------------------------------------------- exhaust collector drum: lagged outer skin, two hoop grooves, side outlet
+drumZ0 = 4332;
+drumZ1 = 5674;
+collector() {
+  q = kit.rz();
+  skin = kit.band(1010, 1022, drumZ0, drumZ1, 6);
+  outer = kit.band(0, 1022, drumZ0, drumZ1, 32);
+  inner = kit.band(-50, 1010, drumZ0 + 12, drumZ1 - 12, 26);
+  grooves = min(kit.band(950, 1060, 4748.5, 4813.5, 6), kit.band(950, 1060, 5177.5, 5242.5, 6));
+  floorG = min(kit.band(938, 950, 4742, 4820, 4), kit.band(938, 950, 5171, 5249, 4));
+  wallsG = min(min(kit.band(938, 1022, 4738, 4748.5, 3), kit.band(938, 1022, 4813.5, 4824, 3)), min(kit.band(938, 1022, 5167, 5177.5, 3), kit.band(938, 1022, 5242.5, 5253, 3)));
+  lagging = max(max(outer, -inner), -grooves);
+  liner = max(kit.band(0, 911, 4423, 5604, 20), -kit.band(-50, 907, 4427, 5600, 16));
+  mouth = max(q.x - 938, kit.slab(4300, 4460));
+  rearHole = max(q.x - 156, kit.slab(5560, 5700));
+  shellAll = min(min(lagging, min(floorG, wallsG)), liner);
+  return max(max(shellAll, -min(mouth, rearHole)), kit.wedge(32));
+}
+collectorRings() {
+  a = min(kit.band(930, 1000, 4326, 4332, 1), kit.band(158, 230, 5674, 5684, 1));
+  b = min(kit.band(1019, 1025.5, 4420, 4436, 1), kit.band(1019, 1025.5, 5560, 5576, 1));
+  return max(min(a, b), kit.wedge(32));
+}

@@ -1,0 +1,90 @@
+// core: shafts, bearings, seals, and the frames and cones that carry them.
+import "kit";
+import "spec";
+
+// ---------------------------------------------------------------- shafts
+// low-pressure shaft: splined at both ends, a lock nut on each
+lpShaftLine = [[42, 40], [60, 40], [62, 42.7], [62, 132], [66, 136], [66, 930], [60, 938], [60, 2560], [66, 2568], [66, 2636], [62, 2640], [62, 2774], [42, 2774]];
+lpShaft(z0, z1) {
+  q = kit.rz();
+  d = remap(profileXY(lpShaftLine), [q.x, q.y, 0]);
+  a = atan(p.y, p.x);
+  spline = max(max(q.x - 64.2 - 1.5 * clamp(2.2 * cos(48 * a), -1, 1), 50 - q.x), min(kit.slab(66, 126), kit.slab(2646, 2752)));
+  collar = min(kit.band(59, 86, 43.4, 57, 1.2), kit.band(59, 80, 2757, 2771.3, 1.2));
+  slots = max(abs(p.y) - 5, 77 - p.x);
+  return max(max(min(d, min(spline, max(collar, -slots))), kit.slab(z0, z1)), kit.wedge(12));
+}
+// power-turbine shaft with its coupling flange and 16 bolts
+ptShaftLine = [[62, 3488], [112, 3488], [122, 3500], [122, 3560], [107, 3575], [107, 5640], [107, 5690], [168, 5702], [168, 5730], [62, 5730]];
+ptShaft(z0, z1) {
+  q = kit.rz();
+  d = remap(profileXY(ptShaftLine), [q.x, q.y, 0]);
+  holes = max(length([p.x - 146, p.y]) - 8.5, kit.slab(5680, 5740));
+  groove = max(abs(q.x - 168) - 1.2, abs(p.z - 5716) - 1.6);
+  return max(max(max(d, -min(holes, groove)), kit.slab(z0, z1)), kit.wedge(16));
+}
+ptCouplingBolts() { return kit.bolt([p.x - 146, p.y, p.z - 5700], 30, 24); }
+
+// ---------------------------------------------------------------- rolling bearings: one slice holds one ball or roller
+// b = [bore radius, outer radius, half width, count, ball radius]
+bearing(zc, r0, r1, w, n, rb) {
+  q = [length(p.xy), p.z - zc];
+  rm = 0.5 * (r0 + r1);
+  race = length([q.x - rm, q.y]) - rb * 1.03;
+  inner = kit.band(r0, rm - rb * 0.45, zc - w, zc + w, 1.0);
+  outer = kit.band(rm + rb * 0.45, r1, zc - w, zc + w, 1.0);
+  rings = max(min(inner, outer), -race);
+  cage = max(max(abs(q.x - rm) - rb * 0.16, abs(q.y) - w * 0.92), rb * 1.06 - length([p.x - rm, p.y, p.z - zc]));
+  return max(min(rings, cage), kit.wedge(n));
+}
+ball(zc, r0, r1, rb) { return length([p.x - 0.5 * (r0 + r1), p.y, p.z - zc]) - rb; }
+rollerBearing(zc, r0, r1, w, n, rr) {
+  rm = 0.5 * (r0 + r1);
+  inner = min(kit.band(r0, rm - rr, zc - w, zc + w, 0.8), min(kit.band(r0, rm - rr * 0.4, zc - w, zc - w * 0.72, 0.6), kit.band(r0, rm - rr * 0.4, zc + w * 0.72, zc + w, 0.6)));
+  outer = kit.band(rm + rr, r1, zc - w, zc + w, 0.8);
+  cage = max(max(kit.band(rm - rr * 0.18, rm + rr * 0.18, zc - w * 0.94, zc + w * 0.94, 0.6), rr * 1.05 - length([p.x - rm, p.y])), 0 - 1e5);
+  return max(min(min(inner, outer), cage), kit.wedge(n));
+}
+roller(zc, r0, r1, w, rr) { rm = 0.5 * (r0 + r1); return cylinderCapped([rm, 0, zc - w * 0.7], [rm, 0, zc + w * 0.7], rr, intersectRound(0.8)); }
+
+// ---------------------------------------------------------------- fixed frames that carry the bearings: cone, housing, seal ring
+// front: roller bearing of the low-pressure drum, hung from the inlet cone
+housingA() {
+  q = kit.rz();
+  plate = min(kit.stroke(q, [[128, 84], [150, 72], [345, 66]], 3, 3.2), kit.band(122.4, 134, 62, 106, 1.5));
+  seal = min(kit.band(86, 124, 106, 111, 1), kit.band(86, 124, 57, 62, 1));
+  ribs = max(max(abs(p.y) - 2.2, kit.slab(69, 96)), max(134 - q.x, max(q.x - 330, 0.0 + (p.z - 72) * 0.9 - (330 - q.x) * 0.12)));
+  holes = length([p.x - 240, p.y]) - 0;
+  return max(min(unionRound(plate, ribs, 3), seal), kit.wedge(16));
+}
+// middle: thrust bearings of both spools, hung from the intermediate frame
+housingB() {
+  q = kit.rz();
+  lp = min(kit.stroke(q, [[148, 880], [176, 896], [300, 958], [398, 950]], 4, 4), kit.band(142.4, 155, 856, 906, 1.5));
+  hp = min(kit.stroke(q, [[152, 1172], [176, 1160], [214, 1130], [268, 1126]], 4, 4), kit.band(146.4, 158, 1148, 1196, 1.5));
+  seals = min(min(kit.band(96, 144, 906, 912, 1), kit.band(96, 144, 850, 856, 1)), min(kit.band(99, 148, 1142, 1148, 1), kit.band(99, 148, 1196, 1202, 1)));
+  tube = kit.stroke(q, [[158, 1000], [158, 1090]], 2, 3);
+  web = kit.stroke(q, [[158, 1000], [262, 975]], 2, 3);
+  webB = kit.stroke(q, [[158, 1090], [214, 1130]], 2, 3);
+  hole = min(length([p.x - 250, p.y]) - 13, length([p.x - 330, p.y]) - 17);
+  return max(min(max(min(lp, hp), -max(hole, 1120 - p.z > 0 ? -1 : 1)), min(seals, min(tube, min(web, webB)))), kit.wedge(16));
+}
+// rear of the low-pressure spool, hung from the hub of the turbine centre frame
+housingC() {
+  q = kit.rz();
+  cone = min(kit.stroke(q, [[126, 2730], [150, 2742], [336, 2800]], 3, 3.6), kit.band(120.4, 131, 2706, 2754, 1.5));
+  seals = min(kit.band(82, 122, 2754, 2760, 1), kit.band(82, 122, 2700, 2706, 1));
+  cap = kit.stroke(q, [[122, 2760], [122, 2800], [100, 2822], [0, 2822]], 4, 2.6);
+  hole = max(length([p.x - 240, p.y]) - 15, kit.slab(2740, 2800));
+  return max(min(max(cone, -hole), min(seals, cap)), kit.wedge(16));
+}
+// power turbine: roller and thrust bearing inside the exhaust hub
+housingD() {
+  q = kit.rz();
+  shell2 = kit.stroke(q, [[172, 3516], [172, 3740], [196, 3760], [196, 3800]], 4, 5);
+  cones = min(kit.stroke(q, [[172, 3560], [230, 3570], [460, 3556]], 3, 4.5), kit.stroke(q, [[172, 3700], [240, 3710], [440, 3716]], 3, 4.5));
+  seals = min(kit.band(124, 172, 3506, 3514, 1), kit.band(109, 172, 3752, 3760, 1));
+  seat = min(kit.band(168.4, 176, 3518, 3568, 1), kit.band(160.4, 176, 3668, 3732, 1));
+  hole = max(length([p.x - 330, p.y]) - 24, kit.slab(3540, 3740));
+  return max(min(max(cones, -hole), min(shell2, min(seals, seat))), kit.wedge(16));
+}

@@ -1,0 +1,181 @@
+@scene(2800)
+// Live, turning view of module power turbine. Written by make_live.py from the part list and the packages: do not edit.
+import "kit";
+import "airfoil";
+import "spec";
+import "turbine";
+
+@range(0, 60) speed = 6;              // output shaft, turns a minute as shown (3,600 in life)
+base = speed * 6 * time;                 // degrees
+turnPT = base;
+turnLP = base * 6400 / 3600;             // the shafts keep their estimated speed ratio
+turnHP = base * 10500 / 3600;
+
+// distance to the ring-shaped zone a part lives in. Well outside it the part itself is not worked out: that keeps the view fast
+zone(r0, r1, z0, z1) { r = length(p.xy); return max(max(r0 - r, r - r1), kit.slab(z0, z1)); }
+// n copies of a shape round the engine axis, turned by a degrees. slant: tangential shift per mm along the axis of the slot a
+// compressor blade is cut to, zc: axial position of the blade
+ring(shape, n, a, slant, zc, far) { return choose(far > 15, far, max(remap(shape, fold(spun(a), n, slant, zc)), far)); }
+spun(a) { t = radians(-a); return [p.x * cos(t) - p.y * sin(t), p.x * sin(t) + p.y * cos(t), p.z]; }
+fold(q, n, slant, zc) {
+  s = tau / n;
+  r = length(q.xy);
+  a = atan(q.y, q.x);
+  c = a - s * round((a - slant * (q.z - zc) / max(r, 1)) / s);
+  return [r * cos(c), r * sin(c), q.z];
+}
+
+// functions of the packages, written out per stage
+turbine_blade_3() { return airfoil.solid(turbine.rZ[3], turbine.rH[3], turbine.rT[3], turbine.rHub[3], turbine.rMid[3], turbine.rTip[3], [0, 0], turbine.rEdge[3]); }
+turbine_tree_3(grow) {
+  q = [p.y, p.x - turbine.rootTop[3], 0];
+  pts = map((v) { return [-v.x * (turbine.rootW[3] - 0.8), v.y * (turbine.rootD[3] - 0.8)]; }, turbine.treePts);
+  return choose(p.x > turbine.rootTop[3] + 6, p.x - turbine.rootTop[3] - 1, remap(profileXY(pts), q) - 0.8 - grow);
+}
+turbine_rotorBlade_3() {
+  r = kit.rad();
+  hubR = turbine.hubWall(3, p.z);
+  tipR = turbine.tipWall(3, p.z) - 0.8;
+  z = p.z - turbine.rZ[3];
+  hub = max(r - hubR, hubR - 5 - r);
+  shrouded = 3 > 0;
+  band = max(r - tipR, tipR - 3.2 - r);
+  lean = tan(radians(turbine.rTip[3].x));
+  topSide = remap(kit.wedge(turbine.rN[3]), [p.x, p.y - lean * z, p.z]);
+  shroud = max(max(band, abs(z) - turbine.half[3] + 3), topSide);
+  fins = max(min(abs(z + turbine.half[3] * 0.45), abs(z - turbine.half[3] * 0.45)) - 0.7, max(r - tipR - 5.5, tipR - 2 - r));
+  foil = max(turbine_blade_3(), max(r - tipR, hubR - 3 - r));
+  gas = shrouded ? min(unionRound(unionRound(foil, max(hub, abs(z) - turbine.half[3]), turbine.rFil[3]), shroud, 2.0), max(fins, topSide)) : unionRound(foil, max(hub, abs(z) - turbine.half[3]), turbine.rFil[3]);
+  
+  neck = max(max(abs(p.y) - turbine.rootW[3] * 0.62, abs(z) - turbine.rimW[3]), max(p.x - turbine.rH[3] + 3, turbine.rootTop[3] - p.x));
+  root = max(turbine_tree_3(0), abs(z) - turbine.rimW[3]);
+  wing = kit.band(turbine.rH[3] - 9, turbine.rH[3] - 6.5, turbine.rZ[3] - turbine.half[3] - 4, turbine.rZ[3] + turbine.half[3] + 4, 0.5);
+  lower = min(unionRound(neck, max(hub, abs(z) - turbine.half[3]), 3), min(root, max(wing, max(abs(z) - turbine.half[3] - 4, turbine.rimW[3] - 1 - abs(z)))));
+  side = max(kit.wedge(turbine.rN[3]), 0);
+  return min(max(gas, max(kit.wedge(turbine.rN[3]), turbine.rH[3] - 9 - r)), max(max(lower, r - hubR), kit.wedge(turbine.rN[3])));
+}
+turbine_blade_4() { return airfoil.solid(turbine.rZ[4], turbine.rH[4], turbine.rT[4], turbine.rHub[4], turbine.rMid[4], turbine.rTip[4], [0, 0], turbine.rEdge[4]); }
+turbine_tree_4(grow) {
+  q = [p.y, p.x - turbine.rootTop[4], 0];
+  pts = map((v) { return [-v.x * (turbine.rootW[4] - 0.8), v.y * (turbine.rootD[4] - 0.8)]; }, turbine.treePts);
+  return choose(p.x > turbine.rootTop[4] + 6, p.x - turbine.rootTop[4] - 1, remap(profileXY(pts), q) - 0.8 - grow);
+}
+turbine_rotorBlade_4() {
+  r = kit.rad();
+  hubR = turbine.hubWall(4, p.z);
+  tipR = turbine.tipWall(4, p.z) - 0.8;
+  z = p.z - turbine.rZ[4];
+  hub = max(r - hubR, hubR - 5 - r);
+  shrouded = 4 > 0;
+  band = max(r - tipR, tipR - 3.2 - r);
+  lean = tan(radians(turbine.rTip[4].x));
+  topSide = remap(kit.wedge(turbine.rN[4]), [p.x, p.y - lean * z, p.z]);
+  shroud = max(max(band, abs(z) - turbine.half[4] + 3), topSide);
+  fins = max(min(abs(z + turbine.half[4] * 0.45), abs(z - turbine.half[4] * 0.45)) - 0.7, max(r - tipR - 5.5, tipR - 2 - r));
+  foil = max(turbine_blade_4(), max(r - tipR, hubR - 3 - r));
+  gas = shrouded ? min(unionRound(unionRound(foil, max(hub, abs(z) - turbine.half[4]), turbine.rFil[4]), shroud, 2.0), max(fins, topSide)) : unionRound(foil, max(hub, abs(z) - turbine.half[4]), turbine.rFil[4]);
+  
+  neck = max(max(abs(p.y) - turbine.rootW[4] * 0.62, abs(z) - turbine.rimW[4]), max(p.x - turbine.rH[4] + 3, turbine.rootTop[4] - p.x));
+  root = max(turbine_tree_4(0), abs(z) - turbine.rimW[4]);
+  wing = kit.band(turbine.rH[4] - 9, turbine.rH[4] - 6.5, turbine.rZ[4] - turbine.half[4] - 4, turbine.rZ[4] + turbine.half[4] + 4, 0.5);
+  lower = min(unionRound(neck, max(hub, abs(z) - turbine.half[4]), 3), min(root, max(wing, max(abs(z) - turbine.half[4] - 4, turbine.rimW[4] - 1 - abs(z)))));
+  side = max(kit.wedge(turbine.rN[4]), 0);
+  return min(max(gas, max(kit.wedge(turbine.rN[4]), turbine.rH[4] - 9 - r)), max(max(lower, r - hubR), kit.wedge(turbine.rN[4])));
+}
+turbine_blade_5() { return airfoil.solid(turbine.rZ[5], turbine.rH[5], turbine.rT[5], turbine.rHub[5], turbine.rMid[5], turbine.rTip[5], [0, 0], turbine.rEdge[5]); }
+turbine_tree_5(grow) {
+  q = [p.y, p.x - turbine.rootTop[5], 0];
+  pts = map((v) { return [-v.x * (turbine.rootW[5] - 0.8), v.y * (turbine.rootD[5] - 0.8)]; }, turbine.treePts);
+  return choose(p.x > turbine.rootTop[5] + 6, p.x - turbine.rootTop[5] - 1, remap(profileXY(pts), q) - 0.8 - grow);
+}
+turbine_rotorBlade_5() {
+  r = kit.rad();
+  hubR = turbine.hubWall(5, p.z);
+  tipR = turbine.tipWall(5, p.z) - 0.8;
+  z = p.z - turbine.rZ[5];
+  hub = max(r - hubR, hubR - 5 - r);
+  shrouded = 5 > 0;
+  band = max(r - tipR, tipR - 3.2 - r);
+  lean = tan(radians(turbine.rTip[5].x));
+  topSide = remap(kit.wedge(turbine.rN[5]), [p.x, p.y - lean * z, p.z]);
+  shroud = max(max(band, abs(z) - turbine.half[5] + 3), topSide);
+  fins = max(min(abs(z + turbine.half[5] * 0.45), abs(z - turbine.half[5] * 0.45)) - 0.7, max(r - tipR - 5.5, tipR - 2 - r));
+  foil = max(turbine_blade_5(), max(r - tipR, hubR - 3 - r));
+  gas = shrouded ? min(unionRound(unionRound(foil, max(hub, abs(z) - turbine.half[5]), turbine.rFil[5]), shroud, 2.0), max(fins, topSide)) : unionRound(foil, max(hub, abs(z) - turbine.half[5]), turbine.rFil[5]);
+  
+  neck = max(max(abs(p.y) - turbine.rootW[5] * 0.62, abs(z) - turbine.rimW[5]), max(p.x - turbine.rH[5] + 3, turbine.rootTop[5] - p.x));
+  root = max(turbine_tree_5(0), abs(z) - turbine.rimW[5]);
+  wing = kit.band(turbine.rH[5] - 9, turbine.rH[5] - 6.5, turbine.rZ[5] - turbine.half[5] - 4, turbine.rZ[5] + turbine.half[5] + 4, 0.5);
+  lower = min(unionRound(neck, max(hub, abs(z) - turbine.half[5]), 3), min(root, max(wing, max(abs(z) - turbine.half[5] - 4, turbine.rimW[5] - 1 - abs(z)))));
+  side = max(kit.wedge(turbine.rN[5]), 0);
+  return min(max(gas, max(kit.wedge(turbine.rN[5]), turbine.rH[5] - 9 - r)), max(max(lower, r - hubR), kit.wedge(turbine.rN[5])));
+}
+turbine_discPts_3() {
+  rb = turbine.bore[3];
+  cw = turbine.cobW[3];
+  ch = turbine.cobH[3];
+  w1 = turbine.webA[3];
+  w2 = turbine.webB[3];
+  rr = turbine.rootTop[3] + 1;
+  rw = turbine.rimW[3];
+  h = turbine.rimH[3];
+  return [[rb, -cw], [rb + ch, -cw], [rb + ch + cw * 0.6, -w1], [rr - h - rw * 0.8, -w2], [rr - h, -rw], [rr, -rw], [rr, rw], [rr - h, rw], [rr - h - rw * 0.8, w2], [rb + ch + cw * 0.6, w1], [rb + ch, cw], [rb, cw]];
+}
+turbine_disc_3() {
+  q = [kit.rad(), p.z - turbine.rZ[3]];
+  pts = turbine_discPts_3();
+  d = remap(profileXY(pts, kit.everyCurve(pts), map((f) { return cornerFillet(f); }, turbine.discEase)), [q.x, q.y, 0]);
+  return max(max(d, -turbine_tree_3(0.16)), kit.wedge(turbine.rN[3]));
+}
+turbine_discPts_4() {
+  rb = turbine.bore[4];
+  cw = turbine.cobW[4];
+  ch = turbine.cobH[4];
+  w1 = turbine.webA[4];
+  w2 = turbine.webB[4];
+  rr = turbine.rootTop[4] + 1;
+  rw = turbine.rimW[4];
+  h = turbine.rimH[4];
+  return [[rb, -cw], [rb + ch, -cw], [rb + ch + cw * 0.6, -w1], [rr - h - rw * 0.8, -w2], [rr - h, -rw], [rr, -rw], [rr, rw], [rr - h, rw], [rr - h - rw * 0.8, w2], [rb + ch + cw * 0.6, w1], [rb + ch, cw], [rb, cw]];
+}
+turbine_disc_4() {
+  q = [kit.rad(), p.z - turbine.rZ[4]];
+  pts = turbine_discPts_4();
+  d = remap(profileXY(pts, kit.everyCurve(pts), map((f) { return cornerFillet(f); }, turbine.discEase)), [q.x, q.y, 0]);
+  return max(max(d, -turbine_tree_4(0.16)), kit.wedge(turbine.rN[4]));
+}
+turbine_discPts_5() {
+  rb = turbine.bore[5];
+  cw = turbine.cobW[5];
+  ch = turbine.cobH[5];
+  w1 = turbine.webA[5];
+  w2 = turbine.webB[5];
+  rr = turbine.rootTop[5] + 1;
+  rw = turbine.rimW[5];
+  h = turbine.rimH[5];
+  return [[rb, -cw], [rb + ch, -cw], [rb + ch + cw * 0.6, -w1], [rr - h - rw * 0.8, -w2], [rr - h, -rw], [rr, -rw], [rr, rw], [rr - h, rw], [rr - h - rw * 0.8, w2], [rb + ch + cw * 0.6, w1], [rb + ch, cw], [rb, cw]];
+}
+turbine_disc_5() {
+  q = [kit.rad(), p.z - turbine.rZ[5]];
+  pts = turbine_discPts_5();
+  d = remap(profileXY(pts, kit.everyCurve(pts), map((f) { return cornerFillet(f); }, turbine.discEase)), [q.x, q.y, 0]);
+  return max(max(d, -turbine_tree_5(0.16)), kit.wedge(turbine.rN[5]));
+}
+
+s_pt1_blade_blade = ring(turbine_rotorBlade_3(), 84, turnPT + 0.0000, 0, 0, zone(425, 648, 3112, 3188));
+s_pt1_blade_blade.color = [0.66,0.62,0.55];
+s_pt2_blade_blade = ring(turbine_rotorBlade_4(), 80, turnPT + 0.0000, 0, 0, zone(428, 734, 3256, 3334));
+s_pt2_blade_blade.color = [0.66,0.62,0.55];
+s_pt3_blade_blade = ring(turbine_rotorBlade_5(), 72, turnPT + 0.0000, 0, 0, zone(430, 816, 3408, 3492));
+s_pt3_blade_blade.color = [0.66,0.62,0.55];
+s_pt1_disc_disc = ring(turbine_disc_3(), 84, turnPT + 0.0000, 0, 0, zone(126, 466, 3108, 3192));
+s_pt1_disc_disc.color = [0.66,0.62,0.55];
+s_pt2_disc_disc = ring(turbine_disc_4(), 80, turnPT + 0.0000, 0, 0, zone(126, 471, 3251, 3339));
+s_pt2_disc_disc.color = [0.66,0.62,0.55];
+s_pt3_disc_disc = ring(turbine_disc_5(), 72, turnPT + 0.0000, 0, 0, zone(126, 475, 3404, 3496));
+s_pt3_disc_disc.color = [0.66,0.62,0.55];
+s_pt_arms_arms = ring(turbine.arms(2), 48, turnPT + 0.0000, 0, 0, zone(108, 466, 3160, 3508));
+s_pt_arms_arms.color = [0.66,0.62,0.55];
+rotor = min(min(min(min(min(min(s_pt1_blade_blade, s_pt2_blade_blade), s_pt3_blade_blade), s_pt1_disc_disc), s_pt2_disc_disc), s_pt3_disc_disc), s_pt_arms_arms);
+// the engine axis lies across the view, module centred
+return remap(rotor, [p.z, -p.y, p.x + 3310]);

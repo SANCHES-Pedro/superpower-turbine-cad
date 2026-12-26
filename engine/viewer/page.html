@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Superpower engine: independent CAD study</title>
+<style>
+:root{color-scheme:dark;--ink:#0e1013;--text:#f5f7f9;--soft:#b9c1ca;--line:#ffffff24;--hot:#ff9e58}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#24262a;color:var(--text);font:500 15px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}canvas:active{cursor:grabbing}
+header{position:fixed;left:max(20px,env(safe-area-inset-left));top:18px;pointer-events:none;max-width:min(560px,calc(100vw - 40px));text-shadow:0 1px 10px #000a}
+h1{margin:0;font-size:clamp(19px,2.4vw,26px);font-weight:600;line-height:1.2}header p{margin:5px 0 0;color:var(--soft)}
+#key{position:fixed;right:max(20px,env(safe-area-inset-right));top:20px;display:grid;gap:5px;color:var(--soft);font-size:14px;text-shadow:0 1px 8px #000a;pointer-events:none}#key span{display:flex;align-items:center;gap:8px}#key i{width:12px;height:12px;border-radius:50%}
+#bar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:center;width:max-content;max-width:calc(100vw - 24px);padding:12px 18px;background:#0e1013e0;border:1px solid var(--line);border-radius:14px}
+fieldset{border:0;margin:0;padding:0;display:flex;align-items:center;gap:10px}legend{float:left;padding:0;margin-right:2px;color:var(--soft)}
+label.sl{display:flex;align-items:center;gap:10px;color:var(--soft)}input[type=range]{width:clamp(110px,15vw,190px);accent-color:var(--hot);height:28px;margin:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}button{font:inherit;color:var(--text);background:none;border:0;min-height:36px;padding:0 13px;cursor:pointer;touch-action:manipulation}.seg button+button{border-left:1px solid var(--line)}button[aria-pressed=true]{background:var(--hot);color:#1b0f05;font-weight:600}button:hover:not([aria-pressed=true]){background:#ffffff14}.solo{border:1px solid var(--line);border-radius:9px}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}#at{min-width:15.5em;color:var(--hot);font-variant-numeric:tabular-nums}
+#msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--soft);background:#24262a;transition:opacity .4s}#msg.off{opacity:0;pointer-events:none}
+@media(max-width:760px){#key{display:none}#bar{gap:8px 14px;padding:10px 12px;font-size:14px}#at{min-width:0;width:100%;text-align:center}header p{font-size:13px}input[type=range]{width:118px}}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="3D model of the engine. Drag to turn it, scroll or pinch to zoom, arrow keys turn it too."></canvas>
+<header><h1>Superpower engine, independent CAD study</h1><p>7,393 solids, every part written as code. Drag to turn, scroll or pinch to zoom.</p><p class="more">Outside measured from public pictures, inside estimated. Not affiliated with Boom Supersonic.</p></header>
+<div id="key"><span><i style="background:#6cbaf0"></i>Low-pressure shaft</span><span><i style="background:#f6b042"></i>High-pressure shaft</span><span><i style="background:#68d0ac"></i>Power turbine shaft</span></div>
+<div id="bar">
+<label class="sl">Open the casing<input id="open" type="range" min="0" max="1" step="0.002" value="0"></label>
+<fieldset><legend>Cut</legend><div class="seg" id="cut"><button data-c="" aria-pressed="true">Off</button><button data-c="x" aria-pressed="false">Across</button><button data-c="z" aria-pressed="false">Along</button></div><input id="pos" type="range" min="0" max="1" step="0.0005" value="0.3" aria-label="Position of the cut" hidden></fieldset>
+<div class="seg"><button id="mesh" aria-pressed="true">Mesh</button><button id="spin" aria-pressed="true">Running</button></div><button class="solo" id="home">Reset view</button><div id="at" hidden></div></div>
+<div id="msg" role="status">Loading the engine</div>
+<script id="data" type="text/plain">/*DATA*/</script>
+<script>/*RENDER*/</script>
+<script>
+(async()=>{
+const $=i=>document.getElementById(i),msg=$('msg'),cv=$('c');let R;
+try{await new Promise(r=>setTimeout(r,30));const s=atob($('data').textContent.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);$('data').remove();R=await new Renderer(cv).load(u)}catch(e){msg.textContent='The 3D view could not start: '+e.message+' A current version of Chrome, Edge, Firefox or Safari should work.';return}
+const HOME={yaw:-.50,pitch:.17,dist:8.6,t:[2.78,-.06,0]},V=structuredClone(HOME),S={open:0,cut:'',pos:.3,mesh:true,spin:!matchMedia('(prefers-reduced-motion: reduce)').matches,a:20};
+const NAME=[[-9,.13,'Inlet'],[.13,.83,'Low-pressure compressor'],[.83,1.24,'Duct between the compressors'],[1.24,1.81,'High-pressure compressor'],[1.81,2.235,'Burner'],[2.235,2.4,'High-pressure turbine'],[2.4,2.69,'Low-pressure turbine'],[2.69,3.045,'Duct to the power turbine'],[3.045,3.53,'Power turbine'],[3.53,9,'Exhaust']];
+let dirty=true,moving=0,last=performance.now(),many=3,cost=16,slow=0;const FAST=[{d:norm([-.42,.80,.74]),c:[1.75,1.69,1.61]},{d:norm([.18,1,.12]),c:[.42,.47,.55]},{d:norm([.6,.5,-.9]),c:[.40,.45,.5]}],FULL=lamps(64);
+const wake=()=>{dirty=true;moving=performance.now()};
+function panels(){return S.open<=0?null:[0,1,2,3,4].map(i=>{const u=clamp(S.open*1.48-i*.12,0,1);return u>=.999?null:[.42*sm(u/.55)+1.05*sm((u-.15)/.85),3.5*sm((u-.22)/.78)**1.15]})}
+const cutX=()=>-.2+S.pos*5.94,cutZ=()=>1.0-S.pos*1.95,plane=()=>S.cut==='x'?[-1,0,0,-cutX()]:S.cut==='z'?[0,0,1,cutZ()]:[0,0,0,1];
+function view(w,h,j){const c=Math.cos(V.pitch),e=add(V.t,[Math.sin(V.yaw)*c,Math.sin(V.pitch),Math.cos(V.yaw)*c],V.dist),tx=Math.max(.385,.215*w/h),P=persp(tx,w/h,Math.max(.02,V.dist*.02),V.dist*2+20);P[9]-=$('bar').offsetHeight/h*.8;if(j){P[8]+=j[0]*2/w;P[9]+=j[1]*2/h}return{vp:mul(P,look(e,V.t)),eye:[...e,1]}}
+function draw(n0,n,L,amb,W){const w=cv.clientWidth,h=cv.clientHeight;for(let i=n0;i<n0+n;i++){const j=[((i*.7548776662+.5)%1)-.5,((i*.5698402910+.5)%1)-.5],o=view(w,h,j);R.pass({...o,light:L[i%L.length],sky:amb?[.29*W,.33*W,.39*W]:[0,0,0],ground:amb?[.10*W,.095*W,.09*W]:[0,0,0],cut:plane(),wire:[S.mesh?.34:0,S.mesh?.72:.16,.55,W],floor:true})}}
+function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(document.hidden)return;if(S.spin){S.a=(S.a+16*dt)%129600;dirty=true}
+ if(glide){const u=matchMedia('(prefers-reduced-motion: reduce)').matches?1:sm((now-glide.t)/900),m=(a,b)=>a+(b-a)*u,{f,v}=glide;Object.assign(V,{yaw:m(f.yaw,v.yaw),pitch:m(f.pitch,v.pitch),dist:m(f.dist,v.dist),t:f.t.map((a,i)=>m(a,v.t[i]))});wake();if(u>=1)glide=null}
+ const busy=S.spin||now-moving<160,dpr=Math.min(devicePixelRatio||1,busy&&many<3?1:2);const w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);if(!w||!h)return;
+ if(dirty||busy||R.w!==w||R.h!==h){R.shadow(2048);R.size(w,h,4);R.groups(S.a,panels());R.begin();const k=many>=3?3:1;draw(0,k,k===3?FAST:[FAST[0]],true,1/k);R.present();dirty=false;R.soft=0;
+  const q=performance.now()-now;cost=cost*.94+Math.max(q,dt*1000)*.06;slow=cost>45?slow+1:0;if(slow>24&&many>1){many=1;slow=0}}
+ else if(R.soft<64){ // nothing moves: add soft light until the picture is clean
+  if(!R.soft){R.shadow(2048);R.groups(S.a,panels());R.begin()}draw(R.soft,4,FULL,false,1/64);R.soft+=4;if(R.soft>=64)R.present()}}
+let glide=null;const go=v=>{const f=structuredClone(V);f.yaw=((f.yaw-v.yaw+Math.PI)%TAU+TAU)%TAU-Math.PI+v.yaw;glide={f,v:structuredClone(v),t:performance.now()}};
+const press=(b,v)=>b.setAttribute('aria-pressed',v);
+function label(){const o=$('at');o.hidden=!S.cut;$('pos').hidden=!S.cut;if(S.cut==='x'){const x=cutX();o.textContent=NAME.find(z=>x>=z[0]&&x<z[1])[2]+', '+(x+.2).toFixed(2)+' m from the front'}else if(S.cut==='z'){const z=cutZ();o.textContent=Math.abs(z)<.006?'Through the middle of the shafts':(Math.abs(z)*1000).toFixed(0)+' mm '+(z>0?'in front of':'behind')+' the middle'}}
+$('open').oninput=e=>{S.open=+e.target.value;wake()};$('pos').oninput=e=>{S.pos=+e.target.value;if(S.cut==='z'&&Math.abs(cutZ())<.012)S.pos=1/1.95;label();wake()};
+$('cut').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.cut=b.dataset.c;for(const x of $('cut').children)press(x,x===b);if(S.cut){S.pos=S.cut==='z'?1/1.95:.265;$('pos').value=S.pos}if(S.cut==='x')go({yaw:-1.02,pitch:.16,dist:5.6,t:[cutX()+.75,-.04,0]});else if(S.cut==='z')go({yaw:-.16,pitch:.10,dist:8.3,t:[2.78,-.04,0]});label();wake()};
+$('mesh').onclick=e=>{S.mesh=!S.mesh;press(e.target,S.mesh);wake()};$('spin').onclick=e=>{S.spin=!S.spin;press(e.target,S.spin);wake()};press($('spin'),S.spin);$('home').onclick=()=>go(HOME);
+const P=new Map();let gap=0;const pan=(dx,dy)=>{const k=V.dist*.72/cv.clientHeight,c=Math.cos(V.yaw),s=Math.sin(V.yaw);V.t=[clamp(V.t[0]-dx*k*c,-.6,6.2),clamp(V.t[1]+dy*k,-1.1,1.1),clamp(V.t[2]+dx*k*s,-1.4,1.4)]};
+cv.onpointerdown=e=>{glide=null;cv.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);gap=0};cv.onpointerup=cv.onpointercancel=e=>{P.delete(e.pointerId);gap=0};
+cv.onpointermove=e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2){const[a,b]=[...P.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)V.dist=clamp(V.dist*gap/g,.35,16);gap=g;pan(dx/2,dy/2)}else if(e.buttons&2||e.shiftKey)pan(dx,dy);else{V.yaw-=dx*.0055;V.pitch=clamp(V.pitch+dy*.0055,-1.45,1.5)}wake()};
+cv.oncontextmenu=e=>e.preventDefault();cv.addEventListener('wheel',e=>{e.preventDefault();V.dist=clamp(V.dist*Math.exp(clamp(e.deltaY,-120,120)*(e.ctrlKey?.008:.0016)),.35,16);wake()},{passive:false});
+cv.onkeydown=e=>{const k={ArrowLeft:[.08,0],ArrowRight:[-.08,0],ArrowUp:[0,.06],ArrowDown:[0,-.06]}[e.key];if(k){V.yaw+=k[0];V.pitch=clamp(V.pitch+k[1],-1.45,1.5)}else if(e.key==='+'||e.key==='=')V.dist*=.9;else if(e.key==='-')V.dist*=1.1;else return;V.dist=clamp(V.dist,.35,16);e.preventDefault();wake()};
+addEventListener('resize',wake);cv.addEventListener('webglcontextlost',()=>{msg.textContent='The graphics chip stopped. Reload the page to go on.';msg.classList.remove('off')});
+window.viewer={S,V,R,wake,label,state:()=>({many,cost:+cost.toFixed(1),soft:R.soft,w:R.w,h:R.h})};label();requestAnimationFrame(t=>{tick(t);msg.classList.add('off')})
+})();
+</script></body></html>

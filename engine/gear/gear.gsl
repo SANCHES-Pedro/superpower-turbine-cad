@@ -1,0 +1,267 @@
+// gear: accessory gearbox with starter, pumps and oil tank; vane actuators; boxes and wiring on the case.
+import "kit";
+import "spec";
+
+// ---------------------------------------------------------------- accessory gearbox, slung under the low-pressure compressor
+// arc-shaped case following the engine, from phi -118 to -62, z 575..735
+boxShape(grow) {
+  r = length(p.xy);
+  a = atan(p.x, -p.y);
+  arc = max(abs(a) - 0.50, 0) * r;
+  sec = [max(abs(r - 716) - 38, 0), max(abs(p.z - 655) - 58, 0), max(arc - 0, 0)];
+  return length(sec) - 18 - grow;
+}
+gearbox() {
+  r = length(p.xy);
+  a = atan(p.x, -p.y);
+  b = boxShape(0);
+  belt = max(max(boxShape(9), abs(p.z - 655) - 7), 0 - 1e5);
+  s = r * domain.repeatCentered(a, 0.17);
+  ribs = max(max(abs(s) - 3, boxShape(6)), max(0 - 1e5, abs(p.z - 655) - 70));
+  mountA = max(max(abs(abs(p.x) - 250) - 11, abs(p.z - 655) - 26), max(604 - r, r - 700));
+  shaftTube = cylinderCapped([0, -560, 905], [0, -716, 738], 27);
+  elbow = cylinderCapped([0, -700, 756], [0, -716, 700], 40, intersectRound(5));
+  return min(unionRound(unionRound(b, belt, 3), ribs, 3), min(mountA, unionRound(shaftTube, elbow, 8)));
+}
+gearboxBolts() {
+  r = length(p.xy);
+  a = atan(p.x, -p.y);
+  s = domain.repeatCentered(a, 0.055);
+  rowA = max(kit.bolt([r * cos(s) - 776, r * sin(s), p.z - 648], 14, 9), abs(a) - 0.5);
+  rowB = max(kit.bolt([r * cos(s) - 656, r * sin(s), p.z - 648], 14, 9), abs(a) - 0.5);
+  return min(rowA, rowB);
+}
+// a machine bolted to a pad of the gearbox: x across, axis along z; dir +1 aft, -1 forward
+frameAt(c, dir) { return [p.x - c.x, p.y - c.y, dir * (p.z - c.z)]; }
+padAt(c, dir, r0) {
+  return remap(() { return min(cylinderCapped([0, 0, -8], [0, 0, 8], r0 + 12, intersectRound(2)), cylinderCapped([0, 0, 8], [0, 0, 15], r0 + 6, intersectRound(1.5))); }(), frameAt(c, dir));
+}
+cStart = [-60, -735, 578];
+cFuel = [190, -700, 578];
+cLube = [-240, -682, 732];
+cHyd = [40, -738, 732];
+cGen = [270, -672, 732];
+// air-turbine starter with its scroll
+starter() {
+  q = frameAt(cStart, -1);
+  return remap(() {
+    r = length(p.xy);
+    body = min(cylinderCapped([0, 0, 6], [0, 0, 74], 58, intersectRound(4)), cylinderCapped([0, 0, 70], [0, 0, 96], 74, intersectRound(8)));
+    scroll = length([r - 92, p.z - 118]) - 41;
+    face = cylinderCapped([0, 0, 88], [0, 0, 152], 92, intersectRound(10));
+    dish = max(length([r, p.z - 214]) - 84, 134 - p.z);
+    hubA = cylinderCapped([0, 0, 120], [0, 0, 166], 24, intersectRound(6));
+    fins = max(max(abs(domain.repeatCentered(atan(p.y, p.x), tau / 18)) * r - 1.6, r - 78), max(p.z - 156, 130 - p.z));
+    grille = max(min(abs(domain.repeatCentered(r, 13)) - 1.4, 1e5), max(max(r - 80, 24 - r), abs(p.z - 153) - 1.6));
+    inlet = min(cylinderCapped([92, 0, 118], [92, 170, 118], 33, intersectRound(2)), cylinderCapped([92, 150, 118], [92, 160, 118], 43, intersectRound(1.5)));
+    return min(min(unionRound(body, scroll, 10), max(face, -dish)), min(min(hubA, fins), min(grille, inlet)));
+  }(), q);
+}
+// gear pump: stepped body, end cap, two ports
+pump(c, dir, r0, len) {
+  q = frameAt(c, dir);
+  return remap(() {
+    r = length(p.xy);
+    a = cylinderCapped([0, 0, 6], [0, 0, len * 0.42], r0, intersectRound(3));
+    b = cylinderCapped([0, 0, len * 0.40], [0, 0, len], r0 * 0.78, intersectRound(4));
+    lip = cylinderCapped([0, 0, len * 0.40], [0, 0, len * 0.40 + 8], r0 * 1.12, intersectRound(1.5));
+    cap = cylinderCapped([0, 0, len], [0, 0, len + 13], r0 * 0.5, intersectRound(2));
+    ports = min(cylinderCapped([0, 0, len * 0.66], [0, -r0 * 1.5, len * 0.66], r0 * 0.30, intersectRound(1.5)), cylinderCapped([0, 0, len * 0.66], [r0 * 1.5, 0, len * 0.66], r0 * 0.30, intersectRound(1.5)));
+    hexP = min(max(max(abs(p.x), 0.5 * abs(p.x) + 0.8660254 * abs(p.z - len * 0.66)) - r0 * 0.36, abs(p.y + r0 * 1.3) - 8), max(max(abs(p.y), 0.5 * abs(p.y) + 0.8660254 * abs(p.z - len * 0.66)) - r0 * 0.36, abs(p.x - r0 * 1.3) - 8));
+    return min(unionRound(min(unionRound(a, b, 4), lip), min(ports, cap), 3), hexP);
+  }(), q);
+}
+accessories() { return min(min(pump(cFuel, -1, 54, 176), pump(cLube, 1, 46, 150)), min(pump(cHyd, 1, 40, 170), pump(cGen, 1, 62, 190))); }
+pads() { return min(min(padAt(cStart, -1, 58), padAt(cFuel, -1, 54)), min(padAt(cLube, 1, 46), min(padAt(cHyd, 1, 40), padAt(cGen, 1, 62)))); }
+
+// ---------------------------------------------------------------- oil tank behind the bleed box, near side low (box with rounded corners, straps, tube fittings)
+tank() {
+  c = [-250, -620, 1343];
+  q = p - c;
+  body = length(max(abs(q) - [150, 78, 146], 0)) - 32;
+  seam = max(length(max(abs(q) - [150, 78, 146], 0)) - 36, abs(q.z - 60) - 3);
+  strap = max(length(max(abs(q) - [150, 78, 146], 0)) - 35.5, min(abs(q.z + 90) - 13, abs(q.z - 112) - 13));
+  neck = min(cylinderCapped([-250, -540, 1240], [-250, -486, 1240], 30, intersectRound(2)), cylinderCapped([-250, -498, 1240], [-250, -484, 1240], 38, intersectRound(2)));
+  glass2 = max(max(abs(q.x + 184) - 5, abs(q.y) - 58), abs(q.z + 40) - 9);
+  legs = max(max(abs(abs(q.x) - 90) - 10, abs(abs(q.z) - 100) - 5), max(p.y + 420, -560 - p.y));
+  sump = cylinderCapped([-250, -716, 1190], [-250, -716, 1510], 30, intersectRound(6));
+  return min(min(min(body, seam), min(strap, neck)), min(min(glass2, legs), sump));
+}
+// distribution block under the high-pressure compressor and six lines running aft below the combustor
+lineX(i) { return -45 + 18 * i; }
+lineY(i) { return -578 - 13 * i; }
+oilLines() {
+  one = reduce(nothing, (acc, i) {
+    x = lineX(i);
+    y = lineY(i);
+    pts = [[x, -500, 1424], [x, -500, 1486 + 7 * i], [x, y, 1560 + 12 * i], [x, y, 2700 + 34 * i], [x, -556, 2706 + 34 * i]];
+    return min(acc, kit.tubeAxis(pts, 5, 30));
+  }, list(6));
+  feed = min(kit.tubeAxis([[-170, -545, 1420], [-170, -512, 1420], [-60, -500, 1405]], 3, 14), kit.tubeAxis([[-200, -545, 1380], [-200, -500, 1380], [-60, -486, 1380]], 3, 14)) - 7;
+  return min(one - 5.2, feed);
+}
+oilBlock() {
+  b = boxCentered([0, -500, 1396], [150, 58, 56], intersectRound(4));
+  valves = reduce(nothing, (acc, i) { return min(acc, min(cylinderCapped([-50 + 33 * i, -525, 1396], [-50 + 33 * i, -556, 1396], 12, intersectRound(1.5)), cylinderCapped([-50 + 33 * i, -550, 1396], [-50 + 33 * i, -566, 1396], 8, intersectRound(1)))); }, list(4));
+  nuts = reduce(nothing, (acc, i) { return min(acc, kit.tubeNut([lineX(i), -500, 1423], [lineX(i), -500, 1460], 16, 17)); }, list(6));
+  arms = max(max(abs(abs(p.x) - 62) - 5, abs(p.z - 1396) - 16), max(-474 - p.y, p.y + 392));
+  return min(min(b, valves), min(nuts, arms));
+}
+lineClamps() {
+  slope = 0.585 * p.x + 0.81 * (p.y + 610.5);
+  along = 0.81 * p.x - 0.585 * (p.y + 610.5);
+  return max(length(max([abs(slope) - 6, abs(along) - 64], 0)) - 5, min(abs(p.z - 1880) - 8, min(abs(p.z - 2284) - 8, abs(p.z - 2600) - 8)));
+}
+lineEnds() { return reduce(nothing, (acc, i) { return min(acc, kit.tubeNut([lineX(i), -553, 2706 + 34 * i], [lineX(i), -590, 2706 + 34 * i], 15, 17)); }, list(6)); }
+
+// ---------------------------------------------------------------- engine control unit on the low-pressure case, near side low
+controlUnit() {
+  q = kit.onPhi(610, -28, 632);
+  return remap(() {
+    b = boxCentered([66, 0, 0], [86, 262, 250], intersectRound(9));
+    fins = max(max(abs(p.y - 18) - 98, abs(p.z) - 112), max(max(100 - p.x, p.x - 121), abs(domain.repeatCentered(p.y, 13)) - 2.4));
+    lid = max(boxCentered([66, 0, 0], [90, 266, 254], intersectRound(9)), abs(p.x - 88) - 2);
+    feet = min(cylinderCapped([2, 104, 98], [30, 104, 98], 13, intersectRound(2)), min(cylinderCapped([2, -104, 98], [30, -104, 98], 13, intersectRound(2)), min(cylinderCapped([2, 104, -98], [30, 104, -98], 13, intersectRound(2)), cylinderCapped([2, -104, -98], [30, -104, -98], 13, intersectRound(2)))));
+    ears = max(max(abs(abs(p.y) - 128) - 16, abs(abs(p.z) - 98) - 15), abs(p.x - 32) - 3);
+    plugs = reduce(nothing, (acc, i) { return min(acc, min(cylinderCapped([66, 128, -98 + 28 * i], [66, 152, -98 + 28 * i], 11.5, intersectRound(1)), cylinderCapped([66, 144, -98 + 28 * i], [66, 164, -98 + 28 * i], 9, intersectRound(1)))); }, list(8));
+    plate = max(boxCentered([110, -104, 0], [3, 34, 120], intersectRound(1)), 0 - 1e5);
+    return min(min(min(b, fins), min(lid, feet)), min(min(ears, plugs), plate));
+  }(), q);
+}
+controlScrews() {
+  q = kit.onPhi(610, -28, 632);
+  return remap(() { return min(kit.boltHead([abs(p.y) - 128, abs(p.z) - 98, p.x - 35], 11), kit.boltHead([abs(p.y) - 123, abs(abs(p.z) - 58) - 58, p.x - 109], 8)); }(), q);
+}
+controlCables() {
+  one = reduce(nothing, (acc, i) {
+    z = 534 + 28 * i;
+    pts = [kit.atPhi(676, -43, z), kit.atPhi(680, -47 - 0.5 * i, z), kit.atPhi(668, -53 - 0.6 * i, 560 + 20 * i), kit.atPhi(648, -60, 556 + 17 * i), kit.atPhi(634, -76, 556 + 17 * i)];
+    return min(acc, kit.tubeAxis(pts, 5, 22));
+  }, list(8));
+  return one - 5.6;
+}
+slotBar() {
+  r = length(p.xy);
+  a = (atan(p.y, -p.x) - radians(46.5)) * r;
+  s = min(max(length(max([abs(a) - 72, abs(p.z - 211) - 5], 0)) - 3, max(622 - r, r - 632)), max(length([abs(a) - 66, p.z - 211]) - 6, max(630 - r, r - 636)));
+  return s;
+}
+// valve and exciter box beside the power turbine, near side low
+exciterBox() {
+  q = kit.onPhi(905, -40, 3246);
+  return remap(() {
+    a = boxCentered([40, 10, 78], [86, 122, 172], intersectRound(9));
+    c = cylinderCapped([42, 0, -164], [42, 0, 4], 62, intersectRound(8));
+    rib = min(cylinderCapped([42, 0, -130], [42, 0, -122], 65, intersectRound(2)), cylinderCapped([42, 0, -40], [42, 0, -32], 65, intersectRound(2)));
+    base = boxCentered([-12, 0, 0], [8, 150, 344], intersectRound(3));
+    posts = max(max(abs(abs(p.y) - 58) - 8, abs(abs(p.z) - 150) - 8), max(-72 - p.x, p.x + 10));
+    plugs = min(cylinderCapped([42, -20, 160], [42, -20, 186], 12, intersectRound(1)), min(cylinderCapped([42, 24, 160], [42, 24, 186], 12, intersectRound(1)), cylinderCapped([42, 0, -186], [42, 0, -160], 14, intersectRound(1))));
+    return min(min(unionRound(a, c, 5), rib), min(base, min(posts, plugs)));
+  }(), q);
+}
+exciterCables() {
+  a = kit.tubeAxis([kit.atPhi(947, -38.7, 3430), kit.atPhi(948, -38.7, 3468), kit.atPhi(930, -52, 3478), kit.atPhi(880, -72, 3478)], 4, 30) - 8;
+  b = kit.tubeAxis([kit.atPhi(947, -41.4, 3430), kit.atPhi(948, -41.4, 3456), kit.atPhi(926, -54, 3462), kit.atPhi(880, -74, 3462)], 4, 30) - 8;
+  c = kit.tubeAxis([kit.atPhi(947, -40, 3062), kit.atPhi(946, -40, 3036), kit.atPhi(860, -36, 2990), kit.atPhi(700, -28, 2940), kit.atPhi(560, -24, 2930)], 5, 30) - 9;
+  return min(a, min(b, c));
+}
+
+// ---------------------------------------------------------------- hydraulic actuator between two eyes: a = body end, b = rod end
+actuator(a, b, r0) {
+  k = normalize(b - a);
+  L = length(b - a);
+  m = a + k * (0.60 * L);
+  n1 = a + k * (0.08 * L);
+  body = min(cylinderCapped(n1, m, r0, intersectRound(2)), min(cylinderCapped(n1, n1 + k * 14, r0 * 1.22, intersectRound(2)), cylinderCapped(m - k * 16, m, r0 * 1.22, intersectRound(2))));
+  rod = cylinderCapped(m, b, r0 * 0.42);
+  eyes = min(length(p - a) - r0 * 0.72, length(p - b) - r0 * 0.66);
+  nut = cylinderCapped(b - k * (r0 * 1.7), b - k * (r0 * 0.9), r0 * 0.62);
+  up = normalize([0, 1, 0] - k * k.y);
+  pt = min(cylinderCapped(n1 + k * 18, n1 + k * 18 + up * (r0 * 1.7), r0 * 0.3), cylinderCapped(m - k * 26, m - k * 26 + up * (r0 * 1.7), r0 * 0.3));
+  return min(unionRound(body, pt, 2), min(rod, min(eyes, nut)));
+}
+// inlet-vane actuator on top, near side, with its bracket; and the position sensor block above
+vigvActuator() { return actuator(kit.atPhi(712, 70, 70), kit.atPhi(676, 44, 109), 29); }
+vigvBracket() {
+  q = kit.onPhi(640, 58, 62);
+  return remap(() {
+    legs = max(max(abs(abs(p.z) - 46) - 5, abs(p.y) - 150), abs(p.x - 20) - 44);
+    win = length(max([abs(p.y) - 100, abs(p.x - 24) - 10], 0)) - 12;
+    return max(legs, -win);
+  }(), q);
+}
+sensorBlock(z, r0, phi) {
+  q = kit.onPhi(r0, phi, z);
+  return remap(() {
+    b = boxCentered([35, 0, 0], [70, 58, 64], intersectRound(5));
+    dish = max(length(max([abs(p.y) - 14, abs(p.z) - 16], 0)) - 5, 62 - p.x);
+    knob = min(length(p - [86, 0, 0]) - 11, cylinderCapped([68, 0, 0], [84, 0, 0], 5));
+    lugs = max(max(abs(abs(p.z) - 24) - 4, abs(p.y) - 26), abs(p.x + 8) - 16);
+    return min(min(max(b, -dish), knob), lugs);
+  }(), q);
+}
+sensorBlocks() { return min(sensorBlock(116, 668, 74), min(sensorBlock(1282, 474, 72), sensorBlock(1402, 474, 72))); }
+vsvActuators() {
+  a = actuator(kit.atPhi(492, 14, 1180), kit.atPhi(470, 18, 1282), 19);
+  b = actuator(kit.atPhi(486, 4, 1300), kit.atPhi(462, 8, 1402), 17);
+  return min(a, b);
+}
+// bell-crank rail that links both vane rings: runs along the case at phi 60
+crankRail() {
+  a = kit.atPhi(500, 62, 1160);
+  b = kit.atPhi(500, 62, 1565);
+  bar = min(cylinderCapped(a, b, 7), min(length(p - a) - 11, length(p - b) - 11));
+  posts = min(min(cylinderCapped(kit.atPhi(395, 62, 1190), kit.atPhi(506, 62, 1190), 6), cylinderCapped(kit.atPhi(395, 62, 1428), kit.atPhi(506, 62, 1428), 6)), cylinderCapped(kit.atPhi(450, 62, 1552), kit.atPhi(506, 62, 1552), 6));
+  arms = min(cylinderCapped(kit.atPhi(500, 62, 1282), kit.atPhi(456, 58, 1282), 5), cylinderCapped(kit.atPhi(500, 62, 1402), kit.atPhi(446, 58, 1402), 5));
+  return min(bar, min(posts, arms));
+}
+
+// ---------------------------------------------------------------- electronics box and wiring on the low-pressure case, near side
+caseBox() {
+  q = kit.onPhi(611, 17, 640);
+  return remap(() {
+    b = boxCentered([34, 0, 0], [58, 92, 88], intersectRound(6));
+    fins = max(boxCentered([66, 0, 0], [14, 84, 80], intersectRound(2)), abs(domain.repeatCentered(p.y, 10)) - 2.2);
+    lid = max(boxCentered([34, 0, 0], [61, 95, 91], intersectRound(6)), abs(p.x - 52) - 1.6);
+    feet = max(max(abs(abs(p.z) - 40) - 8, abs(p.y) - 58), abs(p.x - 3) - 4);
+    con = reduce(nothing, (acc, i) { return min(acc, min(cylinderCapped([36, -46, -30 + 20 * i], [36, -66, -30 + 20 * i], 7.5, intersectRound(1)), cylinderCapped([36, 44, -30 + 20 * i], [36, 66, -30 + 20 * i], 7.5, intersectRound(1)))); }, list(4));
+    return min(min(b, fins), min(min(lid, feet), con));
+  }(), q);
+}
+caseCables() {
+  one = reduce(nothing, (acc, i) {
+    z = 610 + 20 * i;
+    pts = [kit.atPhi(647, 10.6, z), kit.atPhi(652, 4 - 1.2 * i, z), kit.atPhi(648, -2 - 1.2 * i, z - 60), kit.atPhi(640, -2.5 - 1.2 * i, 520 - 14 * i), kit.atPhi(636, -10 - 1.0 * i, 486 - 12 * i)];
+    return min(acc, kit.tubeAxis(pts, 5, 18));
+  }, list(4));
+  return one - 5;
+}
+// flat cable strap and a tube that run right round the case (slices)
+bandStrap() {
+  a = kit.band(612.5, 619, 408, 436, 1.5);
+  tie = max(kit.band(614, 622, 416, 428, 1.5), abs(p.y) - 9);
+  return max(min(a, tie), kit.wedge(16));
+}
+bandTube() {
+  c = length([length(p.xy) - 622, p.z - 478]);
+  clip = max(max(c - 9, abs(p.y - 40) - 7), 0 - p.x);
+  foot = max(max(abs(p.y - 40) - 7, abs(p.z - 492) - 12), abs(length(p.xy) - 613) - 2.2);
+  return max(min(c - 6.5, min(clip, foot)), kit.wedge(16));
+}
+// mounting pads with a bolt, 24 round the case
+casePad() {
+  b = boxCentered([623, 0, 362], [12, 30, 26], intersectRound(2.5));
+  return min(b, kit.boltHead([p.y, p.z - 362, p.x - 629], 10));
+}
+// rail with cable ties along the top of the low-pressure case
+topRail() {
+  z = p.z;
+  r = kit.wall(z, railLine, 4, 60);
+  q = kit.onPhi(0, 90, 0);
+  x = p.y - r - 14;
+  body = max(length(max([abs(x) - 4, abs(p.x) - 15], 0)) - 2, max(310 - z, z - 826));
+  ties = max(length(max([abs(x) - 6, abs(p.x) - 17], 0)) - 2, max(abs(domain.repeatCentered(z, 46)) - 4, max(330 - z, z - 810)));
+  legs = max(max(abs(p.x) - 9, abs(domain.repeatCentered(z - 20, 92)) - 6), max(max(r - 1 - p.y, p.y - r - 12), max(330 - z, z - 810)));
+  return min(body, min(ties, legs));
+}
+railLine = [[300, 623], [595, 612], [812, 586], [900, 566]];

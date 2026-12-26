@@ -1,0 +1,63 @@
+// spec: every main dimension of the engine, in mm, in one place.
+// Engine axis = +Z, air flows toward +Z, z = 0 at the front face of the low-pressure compressor (LPC) case.
+// Values read off the published side view and X-ray view are marked (img); the rest are engineering estimates.
+import "kit";
+
+// ---------------------------------------------------------------- gas path walls, [z, r]
+lpcTipLine = [[-140, 640], [-40, 596], [60, 580], [300, 572], [600, 560], [850, 536], [950, 508], [1060, 452], [1160, 385], [1220, 357], [1300, 355]];
+lpcTip(z) { return kit.wall(z, lpcTipLine, 11, 22); }
+lpcHubLine = [[-140, 330], [0, 360], [150, 370], [300, 385], [600, 418], [850, 436], [930, 420], [1040, 345], [1140, 262], [1210, 228], [1300, 229]];
+lpcHub(z) { return kit.wall(z, lpcHubLine, 11, 22); }
+hpcTipLine = [[1200, 355.5], [1340, 355], [1560, 344], [1733, 335], [1800, 335], [1862, 352]];
+hpcTip(z) { return kit.wall(z, hpcTipLine, 6, 12); }
+hpcHubLine = [[1200, 225], [1300, 229], [1436, 258], [1603, 284], [1733, 295], [1800, 295], [1862, 283]];
+hpcHub(z) { return kit.wall(z, hpcHubLine, 7, 14); }
+hptTipLine = [[2230, 400], [2290, 402], [2352, 405], [2400, 409]];
+hptTip(z) { return kit.wall(z, hptTipLine, 4, 8); }
+hptHubLine = [[2230, 332], [2290, 344], [2352, 345], [2400, 345]];
+hptHub(z) { return kit.wall(z, hptHubLine, 4, 8); }
+lptTipLine = [[2390, 408], [2420, 414], [2470, 431], [2560, 456], [2665, 480], [2700, 485]];
+lptTip(z) { return kit.wall(z, lptTipLine, 6, 12); }
+lptHubLine = [[2390, 345], [2500, 344], [2665, 340], [2700, 342]];
+lptHub(z) { return kit.wall(z, lptHubLine, 4, 12); }
+ductTipLine = [[2640, 476], [2700, 485], [2977, 530], [3060, 577], [3100, 598]];
+ductTip(z) { return kit.wall(z, ductTipLine, 5, 26); }
+ductHubLine = [[2640, 340], [2700, 342], [2850, 382], [3000, 450], [3070, 468], [3100, 470]];
+ductHub(z) { return kit.wall(z, ductHubLine, 6, 34); }
+ptTipLine = [[3040, 566], [3085, 590], [3150, 626], [3295, 712], [3450, 796], [3500, 806]];
+ptTip(z) { return kit.wall(z, ptTipLine, 6, 16); }
+ptHubLine = [[3040, 466], [3150, 473], [3295, 478], [3450, 482], [3500, 482]];
+ptHub(z) { return kit.wall(z, ptHubLine, 5, 16); }
+
+// ---------------------------------------------------------------- blade rows: axial centre, count
+lpcRz = [205, 385, 548, 698];
+lpcRn = [33, 39, 43, 47];
+lpcSz = [300, 470, 625, 775];
+lpcSn = [48, 56, 64, 72];
+vigvZ = 75;
+vigvN = 34;       // (img) lever pitch on the side view, +-1
+hpcRz = [1318, 1436, 1527, 1604, 1672, 1733];
+hpcRn = [37, 47, 57, 65, 73, 79];
+hpcSz = [1380, 1483, 1567, 1639, 1703, 1770];
+hpcSn = [56, 64, 72, 80, 88, 96];
+igvZ = 1255;
+igvN = 40;
+hptVz = 2265;
+hptVn = 40;
+hptRz = 2330;
+hptRn = 68;
+lptVz = [2440, 2560];
+lptVn = [48, 64];
+lptRz = [2500, 2620];
+lptRn = [92, 98];
+ptVz = [3085, 3225, 3375];
+ptVn = [56, 64, 64];
+ptRz = [3150, 3295, 3450];
+ptRn = [84, 80, 72];
+
+// ---------------------------------------------------------------- shafts, radii
+lpShaftR = 60;      // low-pressure shaft, runs inside the high-pressure rotor
+lpShaftBore = 42;
+hpBoreR = 74;       // bore of the high-pressure discs
+ptShaftR = 107;     // power-turbine output shaft (img: 215 mm diameter)
+ptShaftBore = 62;

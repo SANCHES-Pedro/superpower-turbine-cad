@@ -1,0 +1,245 @@
+// casing: the pressure cases from the inlet flange to the exhaust frame.
+// Slice counts are multiples of 8 wherever possible, so a 45-degree cut always falls between two slices.
+import "kit";
+import "spec";
+import "airfoil";
+import "lpc";
+import "hpc";
+import "turbine";
+
+// layer from wall radius + a to wall radius + b
+layer(wallR, a, b) { r = length(p.xy); return max(wallR + a - r, r - wallR - b); }
+// row of small rivets, two per slice of n, on radius r0 at z0
+rivets(n, r0, z0, d) {
+  a = 0.5 * pi / n;
+  return remap(length([p.x - r0 + 0.45 * d, p.y, p.z - z0]) - 0.8 * d, [length(p.xy) * cos(abs(atan(p.y, p.x)) - a), length(p.xy) * sin(abs(atan(p.y, p.x)) - a), p.z]);
+}
+// two bolts per slice through a flange starting at z0
+twoBolts(n, r0, z0, t, af) {
+  a = 0.5 * pi / n;
+  th = abs(atan(p.y, p.x)) - a;
+  r = length(p.xy);
+  return kit.bolt([r * cos(th) - r0, r * sin(th), p.z - z0], t, af);
+}
+twoHoles(n, r0, d) {
+  a = 0.5 * pi / n;
+  th = abs(atan(p.y, p.x)) - a;
+  r = length(p.xy);
+  return length([r * cos(th) - r0, r * sin(th)]) - 0.5 * d;
+}
+
+// ---------------------------------------------------------------- inlet case with the variable-vane bosses (34 slices)
+frontCase() {
+  r = kit.rad();
+  z = p.z;
+  tipR = spec.lpcTip(z);
+  bell = max(max(tipR + 0.2 - r, r - tipR - 16), kit.slab(-4, 144));
+  fwd = kit.band(596, 674, 0, 22, 2);
+  aft = kit.band(588, 668, 127, 144.8, 2);
+  hoop = min(kit.band(590, 616, 44, 50, 1.5), kit.band(590, 616, 100, 106, 1.5));
+  boss = cylinderCapped([590, 0, spec.vigvZ], [642, 0, spec.vigvZ], 19, intersectRound(2));
+  foot = cylinderCapped([590, 0, spec.vigvZ], [612, 0, spec.vigvZ], 27, intersectRound(4));
+  bore2 = min(max(length(p.yz - [0, spec.vigvZ]) - 10.2, 560 - r), max(length(p.yz - [0, spec.vigvZ]) - 20, max(560 - r, r - 589)));
+  body = unionRound(unionRound(min(bell, hoop), min(fwd, aft), 7), min(boss, foot), 5);
+  return max(max(body, -min(bore2, max(twoHoles(34, 658, 11), min(kit.slab(-9, 30), kit.slab(120, 150))))), kit.wedge(34));
+}
+frontCaseBolts() { return max(twoBolts(34, 658, 0, 22, 15), 640 - length(p.xy)); }
+// ring that turns all inlet vanes together, riding on rollers
+unisonRing(rIn, rOut, z0, z1, n, pinR) {
+  body = max(kit.band(rIn, rOut, z0, z1, 2), -kit.band(rIn + 3, rOut + 9, z0 + 7, z1 - 7, 2));
+  hole = max(length([p.y, p.z - 0.5 * (z0 + z1)]) - pinR, 0 - p.x);
+  lug = cylinderCapped([rIn, 0, 0.5 * (z0 + z1)], [rOut, 0, 0.5 * (z0 + z1)], pinR + 4.5);
+  return max(max(min(body, lug), -hole), kit.wedge(n));
+}
+
+// ---------------------------------------------------------------- low-pressure compressor case: outer skin and vane carrier (64 slices)
+lpcSkinLine = [[620, 160], [620, 300], [609, 595], [583, 812], [547, 975]];
+lpcSkin(z0, z1) {
+  q = kit.rz();
+  skin = kit.stroke(q, lpcSkinLine, 5, 3);
+  rib = min(min(min(kit.band(612, 627, 344, 349, 1), kit.band(608, 624, 402, 407, 1)), min(kit.band(606, 622.5, 440, 446, 1), kit.band(602, 618, 516, 521, 1))), min(min(kit.band(600, 615, 594, 599, 1), kit.band(588, 606, 700, 705, 1)), min(kit.band(580, 598, 764, 769, 1), kit.band(560, 581, 858, 863, 1))));
+  fA = kit.band(588, 672, 145, 168, 2);
+  fB = max(kit.band(588, 646, 263, 298, 2.5), -kit.band(643, 650, 279.4, 281.6, 0.5));
+  fC = max(kit.band(506, 553, 969, 994, 2), -kit.band(550.5, 560, 980.6, 982.4, 0.5));
+  body = unionRound(min(skin, rib), min(fA, min(fB, fC)), 6);
+  holes = max(twoHoles(64, 634, 9), kit.slab(250, 310));
+  return max(max(body, -holes), max(kit.slab(z0, z1), kit.wedge(64)));
+}
+lpcSkinBolts() {
+  a = twoBolts(64, 634, 263, 35, 11);
+  b = twoBolts(64, 538, 969, 25, 11);
+  c = twoBolts(64, 652, 127, 41, 11);
+  return max(min(a, min(b, c)), 0 - p.x);
+}
+lpcRivets() {
+  rowsA = min(rivets(64, 623, 180, 5), min(rivets(64, 623, 252, 5), rivets(64, 622.6, 310, 5)));
+  rowsB = min(rivets(64, 611.5, 566, 5), min(rivets(64, 610.3, 584, 5), rivets(64, 605.8, 632, 5)));
+  rowsC = min(rivets(64, 595, 712, 5), min(rivets(64, 588.6, 778, 5), rivets(64, 569, 872, 5)));
+  return min(rowsA, min(rowsB, rowsC));
+}
+// carrier: solid over the rotors, pocketed and grooved for the feet of the stator vanes
+lpcCarrier(z0, z1) {
+  r = kit.rad();
+  z = p.z;
+  tipR = spec.lpcTip(z);
+  body = layer(tipR, 0.6, 25);
+  pocket = reduce(nothing, (acc, i) {
+    a = lpc.sZ0[i];
+    b = lpc.sZ1[i];
+    t = lpc.sT[i];
+    seat = max(r - tipR - 6.4, kit.slab(a - 0.5, b + 0.5));
+    slots = min(kit.band(t - 4, t + 16.5, a - 0.5, a + 7.4, 0.3), kit.band(t - 4, t + 14.5, b - 7.4, b + 0.5, 0.3));
+    hollow = kit.band(t + 3, t + 15, a + 13, b - 13, 2.5);
+    return min(acc, min(seat, min(slots, hollow)));
+  }, list(4));
+  light = min(min(kit.band(588, 594, 176, 250, 2), kit.band(580, 586, 352, 420, 2)), min(kit.band(576, 582, 520, 578, 2), kit.band(566, 571, 672, 726, 2)));
+  ends = min(kit.band(588, 620, 160, 168, 1), min(kit.band(588, 622, 276, 286, 1), kit.band(560, 589, 806, 813, 1)));
+  return max(min(max(body, -min(pocket, light)), ends), max(kit.slab(z0, z1), kit.wedge(64)));
+}
+// soft rub strip that the blade tips run against, with shallow grooves
+rubStrip(i) {
+  r = kit.rad();
+  tipR = spec.lpcTip(p.z);
+  a = lpc.rZ0[i];
+  b = lpc.rZ1[i];
+  g = max(1.4 - abs(domain.repeatCentered(p.z, 9)), r - tipR - 1.2);
+  return max(max(layer(tipR, -0.5, 0.62), -max(abs(domain.repeatCentered(p.z, 9)) - 1.4, max(tipR + 0.2 - r, r - tipR - 1))), max(kit.slab(a + 6, b - 6), kit.wedge(64)));
+}
+
+// ---------------------------------------------------------------- intermediate case: swan-neck duct with 8 struts
+gooseLine = [[549, 990], [522, 994], [422, 1134], [420, 1219]];
+gooseOuter() {
+  r = kit.rad();
+  q = kit.rz();
+  gas = max(layer(spec.lpcTip(p.z), 0, 7), kit.slab(813, 1217));
+  skin = kit.stroke(q, gooseLine, 4, 3);
+  webs = min(kit.band(494, 548, 969, 977, 1), min(kit.band(440, 484, 1062, 1070, 1), kit.band(366, 424, 1206, 1217, 1)));
+  f = min(kit.band(546, 586, 813, 824, 1.5), kit.band(400, 431, 1203, 1217, 1.5));
+  return max(min(unionRound(gas, webs, 4), min(unionRound(skin, webs, 4), f)), max(kit.wedge(64), kit.slab(813, 1217)));
+}
+gooseInner() {
+  gas = max(layer(spec.lpcHub(p.z), -6, 0), kit.slab(815, 1228));
+  f = min(kit.band(392, 426, 944, 956, 1.5), min(kit.band(262, 290, 1120, 1132, 1.5), kit.band(404, 430, 815, 822, 1.5)));
+  return max(unionRound(gas, f, 4), kit.wedge(64));
+}
+gooseStrut() {
+  r = kit.rad();
+  hubR = spec.lpcHub(p.z);
+  tipR = spec.lpcTip(p.z);
+  s = airfoil.solid(990, 300, 520, [0, 178, 0, 0.17], [0, 172, 0, 0.17], [0, 168, 0, 0.17], [0, 0], 1.0);
+  walls = min(layer(hubR, -3, 0.25), layer(tipR, -0.25, 3));
+  return max(max(unionRound(s, walls, 11), s - 17), max(hubR - 3 - r, r - tipR - 3));
+}
+
+// ---------------------------------------------------------------- high-pressure compressor case
+// slice with one spindle: k = 0 inlet vanes (40), k = 1 first stators (56)
+hpcVarCase(k) {
+  r = kit.rad();
+  q = kit.rz();
+  tipR = spec.hpcTip(p.z);
+  z0 = k == 0 ? 1217.2 : 1335.2;
+  z1 = k == 0 ? 1335 : 1441;
+  zv = hpc.vZ[k];
+  gas = layer(tipR, 0.45, 12);
+  skin = kit.band(385, 392, z0, z1, 0.3);
+  f = k == 0 ? min(kit.band(362, 424, 1217.2, 1229, 1.5), kit.band(364, 398, 1319, 1335, 1.5)) : min(kit.band(364, 398, 1335.2, 1351, 1.5), kit.band(362, 400, 1431, 1441, 1.5));
+  boss = cylinderCapped([360, 0, zv], [426, 0, zv], 11.5, intersectRound(1.5));
+  foot = cylinderCapped([384, 0, zv], [402, 0, zv], 17, intersectRound(3));
+  hole = min(max(length(p.yz - [0, zv]) - 6.0, 340 - r), max(length(p.yz - [0, zv]) - 13.2, max(340 - r, r - tipR - 6.6)));
+  body = unionRound(min(unionRound(gas, f, 3), unionRound(skin, f, 3)), min(boss, foot), 3);
+  return max(max(body, -hole), max(kit.slab(z0, z1), kit.wedge(hpc.vN[k])));
+}
+// carrier of the fixed stators and outlet vanes (64 slices)
+hpcCarrier() {
+  r = kit.rad();
+  z = p.z;
+  tipR = spec.hpcTip(z);
+  pocket = reduce(nothing, (acc, i) {
+    a = hpc.sZ0[i + 1];
+    b = hpc.sZ1[i + 1];
+    t = hpc.sT[i + 1];
+    seat = max(r - tipR - 4.3, kit.slab(a - 0.4, b + 0.4));
+    slots = min(kit.band(t - 3, t + 11.4, a - 0.4, a + 4.9, 0.2), kit.band(t - 3, t + 11.4, b - 4.9, b + 0.4, 0.2));
+    return min(acc, min(seat, slots));
+  }, list(5));
+  ring = min(kit.band(352, 372, 1441, 1450, 1), min(kit.band(352, 366, 1544, 1550, 1), kit.band(344, 362, 1622, 1628, 1)));
+  end = kit.band(336, 372, 1792, 1802, 1);
+  return max(min(max(layer(tipR, 0.45, 18), -pocket), min(ring, end)), max(kit.slab(1441.2, 1802), kit.wedge(64)));
+}
+hpcSkinLine = [[389, 1436], [389, 1443], [401, 1449], [453, 1531], [453, 1590]];
+hpcSkin() {
+  q = kit.rz();
+  f = min(kit.band(372, 400, 1441.2, 1452, 1.5), max(kit.band(446, 469, 1575, 1595, 1.5), -kit.band(467, 480, 1584, 1586, 0.4)));
+  return max(max(unionRound(kit.stroke(q, hpcSkinLine, 5, 3), f, 4), -max(twoHoles(64, 462, 6), kit.slab(1560, 1600))), max(kit.slab(1441.2, 1585), kit.wedge(64)));
+}
+hpcBolts() {
+  a = twoBolts(64, 462, 1575, 20, 8);
+  b = twoBolts(64, 393, 1431, 21, 7);
+  c = twoBolts(64, 416, 1203, 26, 9);
+  return max(min(a, min(b, c)), 0 - p.x);
+}
+
+// ---------------------------------------------------------------- combustor case: bleed belt, nozzle cone (16 slices), barrel
+beltLine = [[453, 1585.2], [453, 1592], [431.5, 1600], [431.5, 1712]];
+bleedBelt() {
+  q = kit.rz();
+  f = min(max(kit.band(428, 469, 1585.2, 1595, 1.5), -max(twoHoles(64, 462, 6), kit.slab(1560, 1600))), kit.band(410, 434, 1700, 1716, 1));
+  lugs = kit.band(429, 438, 1650, 1706, 2);
+  return max(unionRound(kit.stroke(q, beltLine, 4, 3), f, 3), max(kit.slab(1585.2, 1716), kit.wedge(64)));
+}
+nozzleN = 16;
+coneLine = [[431, 1712], [431, 1716], [553.5, 1880], [553.5, 1890]];
+// frame whose z axis is the nozzle axis: origin on the cone, pointing outward and forward
+nzTilt = 45;
+nzR = 495;
+nzZ = 1798;
+nozzleFrame() {
+  a = radians(nzTilt);
+  dx = p.x - nzR;
+  dz = p.z - nzZ;
+  return [dx * sin(a) + dz * cos(a), p.y, dx * cos(a) - dz * sin(a)];
+}
+nozzleCone() {
+  q = kit.rz();
+  n = nozzleFrame();
+  shellD = kit.stroke(q, coneLine, 4, 3.5);
+  pad = remap(cylinderCapped([0, 0, -14], [0, 0, 13], 56, intersectRound(2)), n);
+  hole = remap(max(length(p.xy) - 36, abs(p.z) - 60), n);
+  taps = remap(max(length([abs(p.x) - 32, abs(p.y) - 32]) - 4, -2 - p.z), n);
+  f = kit.band(536, 566, 1876, 1890, 1.5);
+  return max(max(min(unionRound(shellD, max(pad, 1716.5 - p.z), 6), f), -min(hole, taps)), max(kit.slab(1712, 1890), kit.wedge(nozzleN)));
+}
+barrelLine = [[553.5, 1884], [553.5, 2238], [545, 2252], [483.5, 2328], [483.5, 2389]];
+barrel() {
+  q = kit.rz();
+  f = min(kit.band(536, 566, 1890.2, 1902, 1.5), kit.band(478, 512, 2376, 2389, 1.5));
+  hoops = min(kit.band(550, 560, 2040, 2046, 1), kit.band(550, 560, 2150, 2156, 1));
+  return max(unionRound(kit.stroke(q, barrelLine, 5, 3.2), min(f, hoops), 4), max(kit.slab(1890.2, 2389), kit.wedge(64)));
+}
+barrelBolts() {
+  a = twoBolts(64, 560, 1876, 26, 7);
+  b = twoBolts(64, 503, 2376, 26, 8);
+  return max(min(a, b), 0 - p.x);
+}
+// inner case: diffuser cone behind the outlet vanes and the wall around the high-pressure shaft
+diffuserLineA = [[338, 1794], [341, 1806], [356, 1858]];
+diffuserLineB = [[292, 1794], [290, 1806], [280, 1858]];
+innerLine = [[280, 1856], [262, 1880], [252, 1960], [252, 2140], [300, 2212], [322, 2232]];
+diffuser() {
+  q = kit.rz();
+  a = kit.stroke(q, diffuserLineA, 3, 2.6);
+  b = kit.stroke(q, diffuserLineB, 3, 2.6);
+  hang = min(kit.stroke(q, [[372, 1797], [400, 1790], [431, 1730]], 3, 3.2), kit.stroke(q, [[341, 1799], [372, 1797]], 2, 4));
+  strut = airfoil.solid(1826, 286, 350, [0, 46, 0, 0.18], [0, 46, 0, 0.18], [0, 46, 0, 0.18], [0, 0], 0.6);
+  r = kit.rad();
+  vane = max(strut, max(284 - r, r - 352));
+  slots = max(length([p.y, p.z - 1760]) - 7, 385 - p.x);
+  return max(min(unionRound(min(a, b), vane, 4), max(hang, -slots)), kit.wedge(32));
+}
+innerCase() {
+  q = kit.rz();
+  f = kit.band(316, 334, 2226, 2236, 1);
+  boss = kit.band(204, 254, 1996, 2004, 1);
+  teethLand = kit.band(200.5, 206, 1984, 2016, 0.6);
+  return max(unionRound(kit.stroke(q, innerLine, 6, 2.8), min(f, min(boss, teethLand)), 4), kit.wedge(32));
+}

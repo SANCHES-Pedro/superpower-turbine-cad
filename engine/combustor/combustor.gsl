@@ -1,0 +1,99 @@
+// combustor: annular lean-burn chamber with 16 premixing swirlers.
+import "kit";
+import "spec";
+import "casing";
+
+n = 16;
+rm = 392;           // radius of the swirler axes
+domeZ = 1940;
+outLine = [[463, 1940], [462, 2060], [452, 2120], [412, 2212], [404, 2238]];
+inLine = [[321, 1940], [320, 2070], [323, 2130], [331, 2212], [332, 2238]];
+
+// wall of rings, each lip overlapping the next, with a row of film holes under every lip (32 slices)
+liner(k) {
+  q = kit.rz();
+  sgn = k == 0 ? 1 : -1;
+  base = k == 0 ? kit.stroke(q, outLine, 5, 1.6) : kit.stroke(q, inLine, 5, 1.6);
+  zc = domain.repeatCentered(p.z - 1962, 38);
+  lineR = k == 0 ? outerR(p.z) : innerR(p.z);
+  off = sgn * (q.x - lineR);
+  lip = max(max(abs(off - 3.0 - 0.09 * zc) - 1.3, abs(zc) - 19.5), max(1948 - p.z, p.z - 2214));
+  root = max(max(off - 6.4, -off - 0.4), max(abs(zc + 17.6) - 1.9, max(1948 - p.z, p.z - 2214)));
+  a = atan(p.y, p.x);
+  s = q.x * a;
+  pit = (k == 0 ? 460 : 322) * tau / (k == 0 ? 384 : 256);
+  film = max(length([domain.repeatCentered(a * (k == 0 ? 460 : 322), pit), off - 3.0]) - 1.15, abs(zc + 17.6) - 4);
+  ch = k == 0 ? 460 : 321;
+  big = min(length([a * ch, p.z - 2032]) - 10.5, length([(abs(a) - pi / 32) * ch, p.z - 2032]) - 7);
+  mid = length([(abs(a) - pi / 64) * ch, p.z - 2090]) - 6.5;
+  rimB = min(max(length([a * ch, p.z - 2032]) - 13.5, off - 6.0), nothing);
+  body = min(min(base, max(rimB, -off - 1.0)), min(lip, root));
+  end = k == 0 ? kit.band(402, 416, 2230, 2239, 0.8) : kit.band(320, 334, 2230, 2239, 0.8);
+  return max(max(min(body, end), -min(film, min(big, mid))), max(kit.wedge(32), 1938 - p.z));
+}
+outerRLine = [[1900, 463], [1940, 463], [2060, 462], [2120, 452], [2212, 412], [2238, 404]];
+innerRLine = [[1900, 321], [1940, 321], [2070, 320], [2130, 323], [2212, 331], [2238, 332]];
+outerR(z) { return kit.wall(z, outerRLine, 6, 10); }
+innerR(z) { return kit.wall(z, innerRLine, 6, 10); }
+
+// dome plate with its heat shield and the cowls ahead of it (16 slices)
+dome() {
+  q = kit.rz();
+  c = length([p.x - rm, p.y]);
+  plate = kit.band(320, 464, 1937, 1940.5, 0.8);
+  shieldA = max(max(abs(p.z - 1947) - 1.5, max(q.x - 457, 327 - q.x)), kit.wedge(n) + 1.2);
+  a = p.x - rm;
+  ex = domain.repeatCentered(p.y, 7.5);
+  ey = domain.repeatCentered(a, 7.5);
+  pores = max(length([ex, ey]) - 1.0, 52 - c);
+  shieldP = max(shieldA, -pores);
+  posts = max(length([abs(abs(a) - 0) - 58, abs(p.y) - 46]) - 3, kit.slab(1938, 1947));
+  cowlA = min(kit.stroke(q, [[463, 1940], [463, 1908], [452, 1886], [434, 1878]], 4, 1.7), kit.band(430, 436, 1874.5, 1881.5, 3));
+  cowlB = min(kit.stroke(q, [[321, 1940], [321, 1908], [331, 1886], [348, 1878]], 4, 1.7), kit.band(346, 352, 1874.5, 1881.5, 3));
+  body = min(min(plate, shieldP), min(posts, min(cowlA, cowlB)));
+  return max(max(body, -max(c - 46.5, kit.slab(1930, 1952))), kit.wedge(n));
+}
+
+// swirler: outer and inner rows of vanes turning opposite ways, a splitter, a flared lip (axis along z)
+twist(q, count, lead, half) {
+  r = length(q.xy);
+  a = atan(q.y, q.x) + lead * q.z;
+  s = domain.repeatCentered(a, tau / count);
+  return 0.72 * (abs(s) * r - half);
+}
+swirler() {
+  q = [p.x - rm, p.y, p.z - 1922];
+  r = length(q.xy);
+  h = q.z;
+  ringO = max(abs(r - 44.5) - 1.8, abs(h) - 24);
+  ringF = max(max(r - 50, 42 - r), abs(h + 21) - 2.2);
+  lip = max(abs(0.7071 * (r - 46 - (h - 24))) - 1.3, max(24 - h, h - 34));
+  splitR = 30 - 0.0022 * kit.sq(clamp(h + 24, 0, 60));
+  split = max(abs(r - splitR) - 1.3, abs(h + 2) - 26);
+  hub2 = max(r - 14 + 0.10 * max(h, 0), max(-h - 30, h - 16));
+  tip = max(length([r, h - 16]) - 12.6, 10 - h);
+  jets = max(length([length([abs(q.x) - 5.6, abs(q.y) - 5.6]), 0]) - 1.2, 18 - h);
+  bore2 = max(r - 3.2, 14 - h);
+  outerV = max(twist(q, 14, 0.021, 0.85), max(max(r - 44, splitR - r), abs(h + 2) - 16));
+  innerV = max(twist(q, 10, -0.030, 0.8), max(max(r - splitR, 12 - r), abs(h + 4) - 14));
+  center = max(min(hub2, tip), -min(jets, bore2));
+  return min(min(ringO, ringF), min(min(lip, split), min(min(outerV, innerV), center)));
+}
+// fuel stem inside the case: from the nozzle flange, down at 45 degrees, then along the engine to the swirler
+stem() {
+  a = [495, 0, 1798];
+  b = [413, 0, 1880];
+  c = [392, 0, 1893];
+  d = [392, 0, 1908];
+  run = min(cylinderCapped(a, b, 15), kit.tubeAxis([a, [398, 0, 1895], [392, 0, 1916]], 3, 16) - 11);
+  shroud = max(cylinderCapped([486, 0, 1807], [430, 0, 1863], 20), -cylinderCapped([486, 0, 1807], [420, 0, 1873], 17.4));
+  slots = length([p.y, dot(p - [458, 0, 1835], normalize([-1, 0, 1]))]) - 6;
+  return min(run, max(shroud, -max(slots, -1)));
+}
+// spark igniter through the case and the liner
+igniter() {
+  tipP = [463, 0, 2004];
+  body = min(min(cylinderCapped([458, 0, 2004], [552, 0, 2004], 7), cylinderCapped([548, 0, 2004], [598, 0, 2004], 13)), min(cylinderCapped([552, 0, 2004], [566, 0, 2004], 26), cylinderCapped([598, 0, 2004], [622, 0, 2004], 9)));
+  hex = max(abs(p.x - 580) - 7, max(abs(p.y), 0.5 * abs(p.y) + 0.8660254 * abs(p.z - 2004)) - 17);
+  return min(body, hex);
+}

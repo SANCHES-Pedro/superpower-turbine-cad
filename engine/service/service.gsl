@@ -1,0 +1,108 @@
+// service: front leg with its two adjustable struts, small drain pump, and the panel whose seven lines run down to a floor block.
+// Sizes and positions are read off the side photo (x is a guess: the photo cannot show depth).
+import "kit";
+
+legX = 330;
+legZ = 390;
+strutZ = [300, 398];
+
+// square column on a flared foot, a mirrored one on the far side
+leg() {
+  q = [abs(p.x) - legX, p.y, p.z - legZ];
+  column = remap(boxCentered([0, -876, 0], [84, 372, 84], intersectRound(7)), q);
+  groove = max(abs(q.z + 8) - 4, 36 - abs(q.x));
+  slotNear = max(max(abs(q.z + 8) - 9, abs(q.y + 985) - 32), 0 - 1e5);
+  flare = max(max(0.86 * (abs(q.z) - 42 - 0.62 * (q.y < -1010 ? -1010 - q.y : 0)), 0.86 * (abs(q.x) - 42 - 0.62 * (q.y < -1010 ? -1010 - q.y : 0))), max(q.y + 1008, -1062 - q.y));
+  foot = remap(boxCentered([0, -1071.5, 0], [168, 19, 160], intersectRound(3)), q);
+  head = remap(boxCentered([0, -684, -29], [112, 14, 182], intersectRound(3)), q);
+  rib = max(max(abs(q.x) - 4, 0.7071068 * (abs(q.z + 29) - 88 - (q.y + 691))), max(q.y + 690, -760 - q.y));
+  return min(max(max(column, -groove), -slotNear), min(min(flare, foot), min(head, rib)));
+}
+struts() {
+  r = length(p.xy);
+  rods = reduce(nothing, (acc, i) {
+    q = [abs(p.x) - legX, p.z - strutZ[i], p.y];
+    a = length(q.xy);
+    rod = max(a - 11, max(q.z + 520, -700 - q.z));
+    disc = min(max(a - 27, abs(q.z + 667) - 5), max(a - 23, abs(q.z + 632) - 3.5));
+    nuts = min(max(kit.hexXY(q, 32), abs(q.z + 654) - 8), max(kit.hexXY(q, 32), abs(q.z + 621) - 7));
+    sleeve = max(kit.hexXY(q, 30), abs(q.z + 590) - 20);
+    eye = max(length([q.x, q.z + 548]) - 21, abs(q.y) - 9);
+    return min(acc, min(min(rod, disc), min(nuts, min(sleeve, eye))));
+  }, list(2));
+  lugs = reduce(nothing, (acc, i) {
+    q = [abs(p.x) - legX, p.z - strutZ[i], p.y];
+    cheek = max(abs(abs(q.y) - 15) - 5, max(length([q.x, q.z + 548]) - 22, 0 - 1e5));
+    web = max(abs(abs(q.y) - 15) - 5, max(abs(q.x) - 22, max(-548 - q.z, q.z + 470)));
+    pin = max(length([q.x, q.z + 548]) - 8, abs(q.y) - 26);
+    return min(acc, min(min(cheek, web), pin));
+  }, list(2));
+  return max(min(rods, lugs), 606 - r);
+}
+legBolts() {
+  q = [abs(abs(p.x) - legX) - 66, abs(p.z - legZ) - 62, p.y + 1062];
+  return kit.boltHead(q, 24);
+}
+
+// small horizontal pump on the front face of the near leg
+pump() {
+  q = [p.x + legX, p.y + 723];
+  r = length(q);
+  body = remap(profileXY(pumpPts, kit.everyCurve(pumpPts), map((f) { return cornerFillet(f); }, pumpFil)), [r, p.z, 0]);
+  fins = max(max(r - 43.5, 39 - r), max(abs(domain.repeatCentered(p.z - 262, 12)) - 1.8, kit.slab(236, 300)));
+  port = max(length([q.x, p.z - 318]) - 13, max(-q.y, q.y - 58));
+  portNut = max(kit.hexXY([q.x, p.z - 318, 0], 32), abs(q.y - 50) - 7);
+  return min(min(body, fins), min(port, portNut));
+}
+pumpPts = [[0, 208], [38, 208], [38, 216], [42, 216], [42, 236], [39, 236], [39, 300], [42, 300], [42, 336], [50, 336], [50, 347], [0, 347]];
+pumpFil = [0, 4, 0, 2, 1, 0, 0, 1, 1, 1, 1, 0];
+
+// sheet panel with folded edges, held by the leg and by a thin post
+panelX = -286;
+panel() {
+  q = [p.x - panelX, p.y + 756, p.z - 187];
+  sheet = remap(boxCentered([0, 0, 0], [5, 162, 328], intersectRound(1)), q);
+  fold = max(max(max(abs(q.y) - 81, abs(q.z) - 164), -min(81 - 5 - abs(q.y), 164 - 5 - abs(q.z))), max(-q.x - 2, q.x - 20));
+  plate = remap(boxCentered([-5, 26, -92], [6, 66, 96], intersectRound(2)), q);
+  post = boxCentered([panelX + 12, -876, 42], [12, 396, 38], intersectRound(2));
+  toe = boxCentered([panelX + 2, -1076, 42], [66, 10, 62], intersectRound(2));
+  return min(min(sheet, max(fold, 0 - 1e5)), min(plate, min(post, toe)));
+}
+panelScrews() {
+  q = [abs(p.z - 187) - 150, abs(p.y + 756) - 68, panelX - 2.5 - p.x];
+  a = kit.boltHead(q, 11);
+  b = kit.boltHead([abs(p.z - 95) - 39, abs(p.y + 730) - 24, panelX - 8 - p.x], 7);
+  return min(a, b);
+}
+
+// seven couplings under the panel, seven lines, one floor block
+lineZ(i) { return 137 + 32.4 * i; }
+lineX = -278;
+couplings() {
+  return reduce(nothing, (acc, i) {
+    q = [p.x - lineX, p.z - lineZ(i), p.y];
+    a = length(q.xy);
+    body = max(a - 7.6, max(q.z + 830, -896 - q.z));
+    nut = min(max(kit.hexXY(q, 21), abs(q.z + 846) - 6), max(kit.hexXY(q, 18), abs(q.z + 888) - 7));
+    return min(acc, min(body, nut));
+  }, list(7));
+}
+lines() {
+  return reduce(nothing, (acc, i) {
+    z0 = lineZ(i);
+    x1 = lineX - 12 + 24 * (i % 2);
+    z1 = 147 + 9.6 * i;
+    s = min(lineSegment([lineX, -890, z0], [lineX, -925, z0]), bezierQuadRound([lineX, -925, z0], [lineX, -1014, z0], [x1, -1050, z1]));
+    return min(acc, s - 4.2);
+  }, list(7));
+}
+floorBlock() {
+  block = boxCentered([lineX, -1065, 176], [64, 34, 80], intersectRound(3));
+  sole = boxCentered([lineX, -1078, 176], [104, 6, 112], intersectRound(2));
+  nipples = reduce(nothing, (acc, i) {
+    q = [p.x - (lineX - 12 + 24 * (i % 2)), p.z - (147 + 9.6 * i), p.y];
+    return min(acc, max(kit.hexXY(q, 13), abs(q.z + 1046) - 5));
+  }, list(7));
+  bolts = kit.boltHead([abs(p.x - lineX) - 43, abs(p.z - 176) - 46, p.y + 1075], 12);
+  return min(min(block, sole), min(nipples, bolts));
+}
