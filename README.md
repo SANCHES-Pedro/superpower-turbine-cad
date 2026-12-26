@@ -29,7 +29,7 @@ No image or video generator was used. Claude wrote the code under my direction, 
 | `renders/` | in the repository | six still pictures: closed, opened, the three spools alone, the core, the burner, full power |
 | `engine/live_*.gsl` | in the repository | the four rotors as live CAD in the browser: they spin, with a speed slider |
 
-Not on GitHub: the meshes in `engine/parts` (265 MB). The code makes them, see below.
+Not on GitHub: the meshes in `engine/parts` (265 MB). The code makes them in about three minutes, see below.
 
 ## Published or estimated
 
@@ -55,6 +55,7 @@ The film shows the engine in slow motion, so you can see the blades: the output 
 
 | Check | Result |
 |---|---|
+| Rebuilt from a fresh copy of this repository | all 181 meshes came out byte for byte the same as the ones used here, in 2 min 35 s on an Apple M3 |
 | Every CAD solid is closed | 181 meshes, 0 open edges. About 100 edges out of millions are shared by more than two triangles, mostly in the turbine blade and the burner liners |
 | Outline against Boom's side picture | 95.4 % shared area (the box at the front of the picture is left out on purpose); typical edge error 11 mm on top, 7 mm below, at the estimated scale |
 | `superpower-engine.glb` | opens in Blender and in the trimesh library with the right size and all parts; every part keeps its volume within 2 %, and no corner of the mesh lies more than 1.4 mm away from the CAD |
@@ -73,6 +74,8 @@ Known differences from the pictures: the upper copper pipe sits about 35 mm lowe
 
 ## How it is built
 
+![One blade as code, as a solid, as a stage and in the whole engine](proof/superpower-code.png)
+
 `engine/spec` holds the main dimensions. Each module (`lpc`, `hpc`, `combustor`, `turbine`, `core`, `casing`, `hotcase`, `fuel`, `piping`, `gear`, `mounts`, `service`) is a set of GSL functions; `kit` and `airfoil` hold the shared ones.
 `engine/parts.py` lists every unique part, how many copies there are and what turns it. `engine/film` holds the Blender scene, the clock that times everything, the captions and the soundtrack.
 
@@ -90,7 +93,7 @@ gsl viewer engine/live_1_low_pressure_compressor.gsl
 
 Add `&play&renderScale=0.5` to the address in the browser and they turn by themselves and run smoothly: 24 pictures a second on an Apple M3 at half resolution, about 1 at full resolution. They need a browser with WebGPU, such as Chrome. If you change `parts.py` or a package, write them again with `python3 engine/make_live.py`.
 
-Mesh every part into `engine/parts` and check that each solid is closed. Roughly a quarter of an hour on an Apple M3. Parts that did not change are skipped, so you can stop it and run it again:
+Mesh every part into `engine/parts` and check that each solid is closed. It takes about three minutes on an Apple M3. Parts that did not change are skipped, so you can stop it and run it again:
 
 ```bash
 python3 engine/build.py --seconds 3600
